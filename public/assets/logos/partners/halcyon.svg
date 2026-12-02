@@ -1,4 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 32" role="img" aria-label="Halcyon Ventures">
-  <g transform="translate(0 0)"><path d="M3 22c6-1 10-6 12-13 2 7 6 12 12 13" fill="none" stroke="#0C221C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 27c4.5-.6 7-3 7-7 0 4 2.5 6.4 7 7" fill="none" stroke="#0C221C" stroke-width="2.2" stroke-linecap="round"/></g>
-  <text x="38" y="21" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#0C221C">Halcyon<tspan font-weight="400" fill="#4A5C53"> Ventures</tspan></text>
+  <g transform="translate(0 0)"><path d="M3 22c6-1 10-6 12-13 2 7 6 12 12 13" fill="none" stroke="#0D0D0D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 27c4.5-.6 7-3 7-7 0 4 2.5 6.4 7 7" fill="none" stroke="#0D0D0D" stroke-width="2.2" stroke-linecap="round"/></g>
+  <text x="38" y="21" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#0D0D0D">Halcyon<tspan font-weight="400" fill="#6A6A62"> Ventures</tspan></text>
 </svg>

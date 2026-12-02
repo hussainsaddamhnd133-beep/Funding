@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Avenore mark">
-  <rect width="48" height="48" rx="11" fill="#F7F3EA"/>
-  <path d="M11.5 37.5 24 11l12.5 26.5" fill="none" stroke="#0C221C" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M17.6 30.2h12.8" fill="none" stroke="#B0842B" stroke-width="4.2" stroke-linecap="round"/>
-  <circle cx="24" cy="11" r="2.1" fill="#B0842B"/>
+  <rect width="48" height="48" rx="11" fill="#F6F3EA"/>
+  <path d="M11.5 37.5 24 11l12.5 26.5" fill="none" stroke="#0D0D0D" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17.6 30.2h12.8" fill="none" stroke="#5B4A8A" stroke-width="4.6" stroke-linecap="round"/>
+  <circle cx="24" cy="11" r="2.2" fill="#5B4A8A"/>
 </svg>

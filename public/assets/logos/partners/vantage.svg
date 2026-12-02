@@ -1,4 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 32" role="img" aria-label="Vantage Bank">
-  <g transform="translate(0 0)"><path d="M4 5l11 22L26 5" fill="none" stroke="#0C221C" stroke-width="2.8" stroke-linejoin="round"/><path d="M9 5h12" stroke="#0C221C" stroke-width="2.4" stroke-linecap="round"/></g>
-  <text x="38" y="21" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#0C221C">Vantage<tspan font-weight="400" fill="#4A5C53"> Bank</tspan></text>
+  <g transform="translate(0 0)"><path d="M4 5l11 22L26 5" fill="none" stroke="#0D0D0D" stroke-width="2.8" stroke-linejoin="round"/><path d="M9 5h12" stroke="#0D0D0D" stroke-width="2.4" stroke-linecap="round"/></g>
+  <text x="38" y="21" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#0D0D0D">Vantage<tspan font-weight="400" fill="#6A6A62"> Bank</tspan></text>
 </svg>

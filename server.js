@@ -39,7 +39,7 @@ const MIME = {
   ".pdf": "application/pdf"
 };
 
-const CLEAN_ROUTES = new Set(["/", "/programs", "/portfolio", "/fellowship", "/funders", "/about", "/apply"]);
+const CLEAN_ROUTES = new Set(["/", "/programs", "/portfolio", "/fellowship", "/funders", "/about", "/apply", "/credits"]);
 
 const rateBuckets = new Map();
 

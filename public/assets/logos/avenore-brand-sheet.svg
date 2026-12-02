@@ -1,93 +1,93 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" width="1200" height="820" role="img" aria-label="Avenore Fund brand sheet">
-  <rect width="1200" height="820" fill="#F7F3EA"/>
+  <rect width="1200" height="820" fill="#F6F3EA"/>
 
   <!-- header -->
-  <text x="64" y="78" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" letter-spacing="3.4" font-weight="600" fill="#5D6F66">AVENORE FUND · IDENTITY SHEET · 2026</text>
-  <line x1="64" y1="96" x2="1136" y2="96" stroke="#0C221C" stroke-opacity="0.16"/>
+  <text x="64" y="78" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" letter-spacing="3.4" font-weight="600" fill="#6A6A62">AVENORE.FUND · IDENTITY SHEET · 2026</text>
+  <line x1="64" y1="96" x2="1136" y2="96" stroke="#0D0D0D" stroke-opacity="0.16"/>
 
   <!-- mark + lockup -->
   <g transform="translate(64 140)">
-    <rect width="132" height="132" rx="30" fill="#0C221C"/>
+    <rect width="132" height="132" rx="30" fill="#0D0D0D"/>
     <g transform="translate(14 14) scale(2.17)">
-      <path d="M11.5 37.5 24 11l12.5 26.5" fill="none" stroke="#F7F3EA" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M17.6 30.2h12.8" fill="none" stroke="#C79A3D" stroke-width="4.2" stroke-linecap="round"/>
-      <circle cx="24" cy="11" r="2.1" fill="#C79A3D"/>
+      <path d="M11.5 37.5 24 11l12.5 26.5" fill="none" stroke="#F6F3EA" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M17.6 30.2h12.8" fill="none" stroke="#F0DD76" stroke-width="4.2" stroke-linecap="round"/>
+      <circle cx="24" cy="11" r="2.1" fill="#F0DD76"/>
     </g>
   </g>
   <g transform="translate(240 168)">
-    <text x="0" y="58" font-family="Fraunces, Georgia, 'Times New Roman', serif" font-size="72" font-weight="600" letter-spacing="-1.8" fill="#0C221C">avenore<tspan font-family="Inter, Helvetica, Arial, sans-serif" font-size="26" font-weight="500" letter-spacing="0.4" fill="#B0842B">.fund</tspan></text>
+    <text x="0" y="58" font-family="Fraunces, Georgia, 'Times New Roman', serif" font-size="72" font-weight="600" letter-spacing="-1.8" fill="#0D0D0D">avenore<tspan font-family="Inter, Helvetica, Arial, sans-serif" font-size="26" font-weight="500" letter-spacing="0.4" fill="#5B4A8A">.fund</tspan></text>
   </g>
-  <text x="242" y="252" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#5D6F66">Funding for what works, and for what could. · avenore.fund</text>
+  <text x="242" y="252" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#6A6A62">Funding for what works, and for what could. · avenore.fund</text>
 
   <!-- rationale -->
   <g transform="translate(64 320)">
-    <text x="0" y="0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="10" letter-spacing="2.6" font-weight="600" fill="#B0842B">THE MARK</text>
-    <text x="0" y="34" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#2C443B">An “A” drawn as an open arch: the structure capital builds.</text>
-    <text x="0" y="60" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#2C443B">The brass crossbar is the moment of proof — the line that</text>
-    <text x="0" y="86" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#2C443B">turns a promising idea into something fundable.</text>
-    <text x="0" y="124" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5D6F66">Clear space ≥ the height of the crossbar on all sides. Never rotate, outline or recolour the mark.</text>
+    <text x="0" y="0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="10" letter-spacing="2.6" font-weight="600" fill="#5B4A8A">THE MARK</text>
+    <text x="0" y="34" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#2C2C29">An “A” drawn as an open arch — the structure capital builds.</text>
+    <text x="0" y="60" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#2C2C29">The butter crossbar marks the moment of proof: the line that</text>
+    <text x="0" y="86" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#2C2C29">turns a promising idea into something fundable.</text>
+    <text x="0" y="124" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6A6A62">Clear space ≥ the height of the crossbar on all sides. Never rotate, outline or recolour the mark.</text>
   </g>
 
   <!-- palette -->
   <g transform="translate(64 500)">
-    <text x="0" y="0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="10" letter-spacing="2.6" font-weight="600" fill="#B0842B">PALETTE</text>
+    <text x="0" y="0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="10" letter-spacing="2.6" font-weight="600" fill="#5B4A8A">PALETTE</text>
     <g transform="translate(0 22)">
-      <rect width="150" height="88" rx="6" fill="#0C221C"/>
-      <text x="14" y="58" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#F7F3EA">Forest ink</text>
-      <text x="14" y="76" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#A9B7AE">#0C221C</text>
+      <rect width="150" height="88" rx="6" fill="#0D0D0D"/>
+      <text x="14" y="58" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#F6F3EA">Ink</text>
+      <text x="14" y="76" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#B4B4AA">#0D0D0D</text>
     </g>
     <g transform="translate(166 22)">
-      <rect width="150" height="88" rx="6" fill="#0E6B54"/>
-      <text x="14" y="58" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#F7F3EA">Jade</text>
-      <text x="14" y="76" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#D6E4DC">#0E6B54</text>
+      <rect width="150" height="88" rx="6" fill="#F6F3EA" stroke="#0D0D0D" stroke-opacity="0.2"/>
+      <text x="14" y="58" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0D0D0D">Paper</text>
+      <text x="14" y="76" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#6A6A62">#F6F3EA</text>
     </g>
     <g transform="translate(332 22)">
-      <rect width="150" height="88" rx="6" fill="#C79A3D"/>
-      <text x="14" y="58" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0C221C">Brass</text>
-      <text x="14" y="76" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#3B2C0C">#C79A3D</text>
+      <rect width="150" height="88" rx="6" fill="#F0DD76"/>
+      <text x="14" y="58" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0D0D0D">Butter</text>
+      <text x="14" y="76" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5C4A11">#F0DD76</text>
     </g>
     <g transform="translate(498 22)">
-      <rect width="150" height="88" rx="6" fill="#F7F3EA" stroke="#0C221C" stroke-opacity="0.2"/>
-      <text x="14" y="58" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0C221C">Paper</text>
-      <text x="14" y="76" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5D6F66">#F7F3EA</text>
+      <rect width="150" height="88" rx="6" fill="#5B4A8A"/>
+      <text x="14" y="58" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#F6F3EA">Grape</text>
+      <text x="14" y="76" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#E4DEF0">#5B4A8A</text>
     </g>
     <g transform="translate(664 22)">
-      <rect width="150" height="88" rx="6" fill="#A9502C"/>
-      <text x="14" y="58" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#F7F3EA">Clay</text>
-      <text x="14" y="76" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#F2DFD6">#A9502C</text>
+      <rect width="150" height="88" rx="6" fill="#ECE7F4" stroke="#0D0D0D" stroke-opacity="0.12"/>
+      <text x="14" y="58" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0D0D0D">Lilac</text>
+      <text x="14" y="76" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5B4A8A">#ECE7F4</text>
     </g>
   </g>
 
   <!-- typography -->
   <g transform="translate(900 500)">
-    <text x="0" y="0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="10" letter-spacing="2.6" font-weight="600" fill="#B0842B">TYPE</text>
-    <text x="0" y="54" font-family="Fraunces, Georgia, serif" font-size="44" fill="#0C221C">Aa</text>
-    <text x="58" y="40" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0C221C">Fraunces</text>
-    <text x="58" y="58" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5D6F66">Display · headlines</text>
-    <text x="0" y="108" font-family="Inter, Helvetica, Arial, sans-serif" font-size="30" font-weight="500" fill="#0C221C">Aa</text>
-    <text x="58" y="100" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0C221C">Inter</text>
-    <text x="58" y="118" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5D6F66">Body · interface</text>
+    <text x="0" y="0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="10" letter-spacing="2.6" font-weight="600" fill="#5B4A8A">TYPE</text>
+    <text x="0" y="54" font-family="Fraunces, Georgia, serif" font-size="44" fill="#0D0D0D">Aa</text>
+    <text x="58" y="40" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0D0D0D">Fraunces</text>
+    <text x="58" y="58" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#6A6A62">Display · headlines</text>
+    <text x="0" y="108" font-family="Inter, Helvetica, Arial, sans-serif" font-size="30" font-weight="500" fill="#0D0D0D">Aa</text>
+    <text x="58" y="100" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0D0D0D">Inter</text>
+    <text x="58" y="118" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#6A6A62">Body · interface</text>
   </g>
 
   <!-- logo on dark -->
   <g transform="translate(64 660)">
-    <rect width="470" height="110" rx="8" fill="#0C221C"/>
+    <rect width="470" height="110" rx="8" fill="#0D0D0D"/>
     <g transform="translate(28 33)">
-      <rect width="44" height="44" rx="10" fill="#F7F3EA"/>
+      <rect width="44" height="44" rx="10" fill="#F6F3EA"/>
       <g transform="translate(4.7 4.7) scale(0.72)">
-        <path d="M11.5 37.5 24 11l12.5 26.5" fill="none" stroke="#0C221C" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M17.6 30.2h12.8" fill="none" stroke="#B0842B" stroke-width="4.2" stroke-linecap="round"/>
-        <circle cx="24" cy="11" r="2.1" fill="#B0842B"/>
+        <path d="M11.5 37.5 24 11l12.5 26.5" fill="none" stroke="#0D0D0D" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M17.6 30.2h12.8" fill="none" stroke="#5B4A8A" stroke-width="4.2" stroke-linecap="round"/>
+        <circle cx="24" cy="11" r="2.1" fill="#5B4A8A"/>
       </g>
     </g>
-    <text x="90" y="66" font-family="Fraunces, Georgia, serif" font-size="34" font-weight="600" letter-spacing="-0.8" fill="#F7F3EA">avenore<tspan font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#C79A3D">.fund</tspan></text>
+    <text x="90" y="66" font-family="Fraunces, Georgia, serif" font-size="34" font-weight="600" letter-spacing="-0.8" fill="#F6F3EA">avenore<tspan font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#F0DD76">.fund</tspan></text>
   </g>
 
   <!-- usage note -->
   <g transform="translate(570 660)">
-    <text x="0" y="24" font-family="Inter, Helvetica, Arial, sans-serif" font-size="10" letter-spacing="2.6" font-weight="600" fill="#B0842B">FILES</text>
-    <text x="0" y="50" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#2C443B">avenore-mark.svg · app icon / avatar</text>
-    <text x="0" y="72" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#2C443B">avenore-lockup.svg · light backgrounds</text>
-    <text x="0" y="94" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#2C443B">avenore-lockup-light.svg · dark backgrounds</text>
+    <text x="0" y="24" font-family="Inter, Helvetica, Arial, sans-serif" font-size="10" letter-spacing="2.6" font-weight="600" fill="#5B4A8A">FILES</text>
+    <text x="0" y="50" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#2C2C29">avenore-mark.svg · app icon / avatar</text>
+    <text x="0" y="72" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#2C2C29">avenore-lockup.svg · light backgrounds</text>
+    <text x="0" y="94" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#2C2C29">avenore-lockup-light.svg · dark backgrounds</text>
   </g>
 </svg>

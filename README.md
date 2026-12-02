@@ -39,6 +39,7 @@ npm run applications -- --track proof
 | Funders | `/funders` | Co-funding model, 12 partner logos, enquiry form |
 | About | `/about` | Mission, story, principles, leadership, governance, contact |
 | Apply | `/apply` | Working 3-step application with validation, draft saving, API submission |
+| Credits | `/credits` | Photograph sources, photographers and licences |
 
 Plus `404.html`, `robots.txt`, `sitemap.xml`, favicon and a brand sheet.
 
@@ -57,8 +58,8 @@ Plus `404.html`, `robots.txt`, `sitemap.xml`, favicon and a brand sheet.
 
 Designed from scratch for this project:
 
-- **Mark** — an “A” drawn as an open arch (the structure capital builds), with a brass crossbar representing the moment of proof.
-- **Palette** — forest ink `#0C221C`, jade `#0E6B54`, brass `#C79A3D`, paper `#F7F3EA`, clay `#A9502C`.
+- **Mark** — an “A” drawn as an open arch (the structure capital builds), with a butter-yellow crossbar representing the moment of proof.
+- **Palette** — ink `#0D0D0D`, paper `#F6F3EA`, butter `#F0DD76`, grape `#5B4A8A`, lilac `#ECE7F4`. Taken from the two reference identities: DIV’s black-and-butter pairing, Soma’s grape accent.
 - **Type** — Fraunces (display) + Inter (body/UI).
 
 Files in `public/assets/logos/`:
@@ -71,6 +72,18 @@ avenore-lockup-light.svg    horizontal logo, dark backgrounds
 avenore-brand-sheet.svg     one-page identity sheet
 favicon.svg                 site icon (public root)
 ```
+
+---
+
+## Photography
+
+Every photograph is a real documentary image, sourced from Unsplash or Wikimedia Commons, then cropped and resized for layout. Nothing on the site is AI-generated.
+
+The site credits page at `/credits` lists each image, its source and its licence. One image needs attribution wherever it appears:
+
+- `health-worker.jpg` — Pippa Ranger / DFID, *Community health worker gives a vaccination in Odisha state, India*, **CC BY-SA 2.0**. The cropped version on this site is shared under the same licence.
+
+The remaining photographs come from Unsplash under the [Unsplash License](https://unsplash.com/license), which does not require attribution. Keep `/credits` online even if the image set changes.
 
 ---
 
@@ -180,14 +193,14 @@ data/                         Runtime JSON records (gitignored)
 scripts/list-applications.js  CLI reader
 public/
   index.html  programs.html  portfolio.html  fellowship.html
-  funders.html  about.html  apply.html  404.html
+  funders.html  about.html  apply.html  credits.html  404.html
   robots.txt  sitemap.xml  favicon.svg
   assets/
     css/styles.css            Design system, ~880 lines
     js/main.js                Nav, drawer, reveals, counters, filters, accordions
     js/apply.js               3-step form, validation, draft, submission
     js/forms.js               Funder enquiry form
-    img/                      8 generated editorial images
+    img/                      10 documentary photographs (credited at /credits)
     logos/                    Avenore identity + partner marks
 ```
 
