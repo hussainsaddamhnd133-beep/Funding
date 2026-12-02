@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 32" role="img" aria-label="Harbour Line">
+  <g transform="translate(0 0)"><path d="M5 27V5h7c4 0 7 2.6 7 6.5S16 18 12 18H5" fill="none" stroke="#0C221C" stroke-width="2.6" stroke-linecap="round"/></g>
+  <text x="38" y="21" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#0C221C">Harbour<tspan font-weight="400" fill="#4A5C53"> Line</tspan></text>
+</svg>
