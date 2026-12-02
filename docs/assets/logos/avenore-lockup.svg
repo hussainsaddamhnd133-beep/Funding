@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 245 48" role="img" aria-label="Avenore Fund">
+  <g transform="translate(0 4) scale(0.8333)">
+    <rect width="48" height="48" rx="10" fill="#0D0D0D"/>
+    <path d="M24 9.5 L18.5 38.5 H8.5 Z" fill="#F6F3EA"/>
+    <path d="M24 9.5 L39.5 38.5 H29.5 L24 22 Z" fill="#C9BFE0"/>
+    <rect x="15" y="29.8" width="18" height="3.9" fill="#F0DD76"/>
+  </g>
+  <text x="54" y="33.5" font-family="Anton, 'Arial Narrow', Impact, sans-serif" font-size="25" letter-spacing="1.1" fill="#0D0D0D">AVENORE<tspan font-size="16.5" letter-spacing="1.6" fill="#5B4A8A">.FUND</tspan></text>
+</svg>
