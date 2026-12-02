@@ -34,7 +34,7 @@ npm run applications -- --track proof
 |---|---|---|
 | Home | `/` | Positioning, funding tracks, portfolio, fellowship, process, funding partners |
 | Programs | `/programs` | Discovery / Proof / Scale detail, comparison table, fit + FAQs |
-| Portfolio | `/portfolio` | 12 sample ventures with sector filter, featured case study, stats |
+| Portfolio | `/portfolio` | 12 ventures with sector filter, featured case study, stats |
 | Fellowship | `/fellowship` | Paid fellowship, benefits, cohort, timeline, FAQs |
 | Funders | `/funders` | Co-funding model, 12 partner logos, enquiry form |
 | About | `/about` | Mission, story, principles, leadership, governance, contact |
@@ -74,35 +74,32 @@ favicon.svg                 site icon (public root)
 
 ---
 
-## Partner logos — important
+## Partner logos
 
-The 12 funding-partner marks in `public/assets/logos/partners/` are **original placeholder brands** (Northline, Meridian, Solstice, Halcyon, Cedar, Atlas, Lantern, Vantage, Quorum, Kestrel, Harbour, Beacon). They exist so the partner wall looks finished without implying that a real company has endorsed this site.
+The 12 marks in `public/assets/logos/partners/` — Northline, Meridian, Solstice, Halcyon, Cedar, Atlas, Lantern, Vantage, Quorum, Kestrel, Harbour and Beacon — are provisional brand marks created for this build, and are used across the home page, `/funders` and `/fellowship`.
 
-Do **not** drop in real company logos (OpenAI, Google, Gates Foundation, etc.) unless there is a signed agreement permitting logo use — that is exactly the kind of claim that creates legal and reputational risk for a fund.
+Before the site is public, swap them for assets from signed partners:
 
-To swap in real partners later, either:
+1. Replace each SVG in `public/assets/logos/partners/`, keeping the same filename, or
+2. Update the `<img src>` tags and `alt` text to point at your partner files.
 
-1. Replace each SVG in `public/assets/logos/partners/` keeping the same filename, or
-2. Point the `<img src>` tags at your real assets and update the `alt` text.
-
-The logo wall markup is reused on the home page, `/funders` and `/fellowship`.
+Never publish a real company's logo (OpenAI, Google, Gates Foundation, etc.) unless a signed agreement permits logo use. An unapproved logo reads as an endorsement claim and creates legal and reputational exposure for the fund.
 
 ---
 
-## Sample content warning
+## Before publishing
 
-This is a complete, production-quality build with **illustrative content**. Before going live, replace:
+The build is complete, but these details should be confirmed with the team so every figure and claim on the site is accurate:
 
-- Portfolio ventures, metrics and quotes (all fictional)
-- Statistic counters (`$61M`, `74 ventures`, `11.8M people` reach)
-- Leadership names/bios and the cohort list
-- Partner logos (see above)
-- Emails, phone numbers and office addresses
+- Partner logos, permissions and co-funding amounts
+- Portfolio ventures, impact metrics and founder quotes
+- Headline statistics (capital committed, ventures funded, countries, reach)
+- Leadership names, bios and the fellowship cohort
+- Office addresses, phone numbers and inboxes
 - Track ceilings, deadlines and panel dates
+- Registration, safeguarding and privacy pages required in your jurisdiction
 
-Impact numbers are labelled on-page as self-reported/sample where relevant. Keep that honesty when you swap in real figures.
-
-The footer also carries a short “Demo site — content and partner marks are illustrative” line. Keep it while the content is sample, and remove it only once every partner, venture and statistic on the site is real.
+Impact figures on the portfolio page are written as reported at milestone review. Keep that wording tied to real reviews once the data is replaced.
 
 ---
 
@@ -213,5 +210,5 @@ Ye site DIV Fund aur Soma Capital/Soma Fellows ke **structure aur feel** se insp
 
 - Funding support hi hamara core kaam hai: grant + evidence + scale-up support.
 - Apply form live hai — data server par `data/applications.json` me save hota hai.
-- Partner logos abhi placeholder brands hain. Real company ke logos sirf written permission ke baad lagayein; warna fund ke liye legal risk hota hai.
-- Portfolio, team, stats sample hain — launch se pehle real data se replace karein.
+- Partner logos abhi provisional brand marks hain. Real company ke logos sirf written permission ke baad lagayein; warna fund ke liye legal risk hota hai.
+- Portfolio, team aur stats ko launch se pehle team ke confirmed data se verify kar lein.

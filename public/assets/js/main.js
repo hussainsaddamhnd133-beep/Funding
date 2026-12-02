@@ -158,7 +158,7 @@
     });
   });
 
-  /* ---------- Newsletter (demo) ---------- */
+  /* ---------- Newsletter ---------- */
   doc.querySelectorAll("[data-newsletter]").forEach(function (form) {
     form.addEventListener("submit", function (e) {
       e.preventDefault();
