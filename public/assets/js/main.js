@@ -80,10 +80,11 @@
         el.textContent = prefix + target.toFixed(decimals) + suffix;
         return;
       }
-      var start = performance.now();
+      var start = null;
       var dur = 1300;
       var tick = function (now) {
-        var p = Math.min((now - start) / dur, 1);
+        if (start === null) start = now;
+        var p = Math.min(Math.max((now - start) / dur, 0), 1);
         var eased = 1 - Math.pow(1 - p, 3);
         el.textContent = prefix + (target * eased).toFixed(decimals) + suffix;
         if (p < 1) requestAnimationFrame(tick);
