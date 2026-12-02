@@ -8,23 +8,23 @@
   <!-- mark + lockup -->
   <g transform="translate(64 140)">
     <rect width="132" height="132" rx="30" fill="#0D0D0D"/>
-    <g transform="translate(14 14) scale(2.17)">
-      <path d="M11.5 37.5 24 11l12.5 26.5" fill="none" stroke="#F6F3EA" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M17.6 30.2h12.8" fill="none" stroke="#F0DD76" stroke-width="4.2" stroke-linecap="round"/>
-      <circle cx="24" cy="11" r="2.1" fill="#F0DD76"/>
+    <g transform="translate(15 15) scale(2.13)">
+      <path d="M24 9.5 L18.5 38.5 H8.5 Z" fill="#F6F3EA"/>
+      <path d="M24 9.5 L39.5 38.5 H29.5 L24 22 Z" fill="#C9BFE0"/>
+      <rect x="15" y="29.8" width="18" height="3.9" fill="#F0DD76"/>
     </g>
   </g>
   <g transform="translate(240 168)">
-    <text x="0" y="58" font-family="Fraunces, Georgia, 'Times New Roman', serif" font-size="72" font-weight="600" letter-spacing="-1.8" fill="#0D0D0D">avenore<tspan font-family="Inter, Helvetica, Arial, sans-serif" font-size="26" font-weight="500" letter-spacing="0.4" fill="#5B4A8A">.fund</tspan></text>
+    <text x="0" y="58" font-family="Anton, 'Arial Narrow', Impact, sans-serif" font-size="62" letter-spacing="2.2" fill="#0D0D0D">AVENORE<tspan font-family="Inter, Helvetica, Arial, sans-serif" font-size="38" letter-spacing="3.2" fill="#5B4A8A">.FUND</tspan></text>
   </g>
   <text x="242" y="252" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#6A6A62">Funding for what works, and for what could. · avenore.fund</text>
 
   <!-- rationale -->
   <g transform="translate(64 320)">
     <text x="0" y="0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="10" letter-spacing="2.6" font-weight="600" fill="#5B4A8A">THE MARK</text>
-    <text x="0" y="34" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#2C2C29">An “A” drawn as an open arch — the structure capital builds.</text>
-    <text x="0" y="60" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#2C2C29">The butter crossbar marks the moment of proof: the line that</text>
-    <text x="0" y="86" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#2C2C29">turns a promising idea into something fundable.</text>
+    <text x="0" y="34" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#2C2C29">A faceted “A” — one peak, two faces. The left face is the work;</text>
+    <text x="0" y="60" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#2C2C29">the right face is the evidence. The butter crossbar is the funding</text>
+    <text x="0" y="86" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#2C2C29">line that turns a promising idea into something fundable.</text>
     <text x="0" y="124" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6A6A62">Clear space ≥ the height of the crossbar on all sides. Never rotate, outline or recolour the mark.</text>
   </g>
 
@@ -74,13 +74,13 @@
     <rect width="470" height="110" rx="8" fill="#0D0D0D"/>
     <g transform="translate(28 33)">
       <rect width="44" height="44" rx="10" fill="#F6F3EA"/>
-      <g transform="translate(4.7 4.7) scale(0.72)">
-        <path d="M11.5 37.5 24 11l12.5 26.5" fill="none" stroke="#0D0D0D" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M17.6 30.2h12.8" fill="none" stroke="#5B4A8A" stroke-width="4.2" stroke-linecap="round"/>
-        <circle cx="24" cy="11" r="2.1" fill="#5B4A8A"/>
+      <g transform="translate(5 5) scale(0.71)">
+        <path d="M24 9.5 L18.5 38.5 H8.5 Z" fill="#0D0D0D"/>
+        <path d="M24 9.5 L39.5 38.5 H29.5 L24 22 Z" fill="#5B4A8A"/>
+        <rect x="15" y="29.8" width="18" height="3.9" fill="#F0DD76" stroke="#0D0D0D" stroke-width="0.9"/>
       </g>
     </g>
-    <text x="90" y="66" font-family="Fraunces, Georgia, serif" font-size="34" font-weight="600" letter-spacing="-0.8" fill="#F6F3EA">avenore<tspan font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#F0DD76">.fund</tspan></text>
+    <text x="90" y="66" font-family="Anton, 'Arial Narrow', Impact, sans-serif" font-size="28" letter-spacing="1.4" fill="#F6F3EA">AVENORE<tspan font-size="18" letter-spacing="1.8" fill="#F0DD76">.FUND</tspan></text>
   </g>
 
   <!-- usage note -->

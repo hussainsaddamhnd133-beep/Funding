@@ -58,9 +58,9 @@ Plus `404.html`, `robots.txt`, `sitemap.xml`, favicon and a brand sheet.
 
 Designed from scratch for this project:
 
-- **Mark** — an “A” drawn as an open arch (the structure capital builds), with a butter-yellow crossbar representing the moment of proof.
+- **Mark** — a faceted “A”: cream left face, lilac right face, butter crossbar. The two faces are the work and the evidence; the bar is the funding line that joins them. Drawn after the reference identities: DIV’s heavy condensed wordmark, Soma’s faceted crown mark.
 - **Palette** — ink `#0D0D0D`, paper `#F6F3EA`, butter `#F0DD76`, grape `#5B4A8A`, lilac `#ECE7F4`. Taken from the two reference identities: DIV’s black-and-butter pairing, Soma’s grape accent.
-- **Type** — Fraunces (display) + Inter (body/UI).
+- **Type** — Anton (condensed wordmark), Fraunces (display) + Inter (body/UI).
 
 Files in `public/assets/logos/`:
 
