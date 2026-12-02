@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+/**
+ * Build a GitHub Pages friendly static copy of public/ into docs/.
+ * - rewrites root-absolute links so the site works under /<repo>/
+ * - keeps the source pages untouched
+ */
+const fs = require("fs");
+const path = require("path");
+
+const root = path.join(__dirname, "..");
+const src = path.join(root, "public");
+const out = path.join(root, "docs");
+
+fs.rmSync(out, { recursive: true, force: true });
+fs.cpSync(src, out, { recursive: true });
+
+const pages = ["index", "programs", "portfolio", "fellowship", "funders", "about", "apply", "credits", "404"];
+const routes = ["programs", "portfolio", "fellowship", "funders", "about", "apply", "credits"];
+
+const banner = `<div style="background:var(--highlight);color:var(--ink);text-align:center;padding:.55rem 1rem;font:500 .78rem/1.45 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">Static preview &middot; the application and enquiry APIs run only on the production server. Write to <a href="mailto:hello@avenore.fund" style="text-decoration:underline">hello@avenore.fund</a>.</div>`;
+
+for (const name of pages) {
+  const file = path.join(out, `${name}.html`);
+  let html = fs.readFileSync(file, "utf8");
+
+  // root-relative assets -> relative
+  html = html.replace(/(src|href)="\/assets\//g, '$1="assets/');
+  html = html.replace(/(src|href)="\/favicon\.svg/g, '$1="favicon.svg');
+
+  // clean routes -> .html files
+  html = html.replace(/href="\/(programs|portfolio|fellowship|funders|about|apply|credits)([^"]*)"/g, 'href="$1.html$2"');
+  html = html.replace(/href="\/"/g, 'href="index.html"');
+
+  // previews should never compete with the real domain in search
+  html = html.replace('<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex, nofollow">');
+
+  // be explicit that forms are not wired on a static host
+  if (name === "apply" || name === "funders") {
+    html = html.replace('<a class="skip-link" href="#main">Skip to content</a>',
+      `<a class="skip-link" href="#main">Skip to content</a>\n${banner}`);
+  }
+
+  fs.writeFileSync(file, html);
+}
+
+fs.writeFileSync(path.join(out, ".nojekyll"), "");
+console.log("docs/ built from public/");
