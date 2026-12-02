@@ -316,7 +316,7 @@ async function serveStatic(req, res, url) {
 
   const ext = path.extname(resolved).toLowerCase();
   const type = MIME[ext] || "application/octet-stream";
-  const cache = ext === ".html" ? "no-cache" : "public, max-age=86400";
+  const cache = "no-cache";
   res.writeHead(200, {
     "Content-Type": type,
     "Content-Length": stat.size,
