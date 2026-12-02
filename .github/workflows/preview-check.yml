@@ -1,0 +1,15 @@
+name: Preview reachability check
+on:
+  push:
+    branches: [arena/36215255-funding]
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Curl preview
+        run: |
+          echo "DNS:"; getent hosts 3000-izcx0hwj36nisu7j8n6p9.e2b.app || true
+          echo "HTTP:"
+          curl -sS -o /tmp/page.html -w "status=%{http_code} size=%{size_download}\n" --max-time 30 https://3000-izcx0hwj36nisu7j8n6p9.e2b.app/ || true
+          head -c 300 /tmp/page.html || true
