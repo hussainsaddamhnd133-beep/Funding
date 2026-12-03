@@ -34,9 +34,9 @@ npm run applications -- --track proof
 |---|---|---|
 | Home | `/` | Positioning, funding tracks, portfolio, fellowship, process, funding partners |
 | Programs | `/programs` | Discovery / Proof / Scale detail, comparison table, fit + FAQs |
-| Portfolio | `/portfolio` | 12 ventures with sector filter, featured case study, stats |
+| Portfolio | `/portfolio` | 19 ventures with sector filter, featured case study, stats |
 | Fellowship | `/fellowship` | Paid fellowship, benefits, cohort, timeline, FAQs |
-| Funders | `/funders` | Co-funding model, 12 partner logos, enquiry form |
+| Funders | `/funders` | Co-funding model, 21 partner logos, enquiry form |
 | About | `/about` | Mission, story, principles, leadership, governance, contact |
 | Apply | `/apply` | Working 3-step application with validation, draft saving, API submission |
 | Credits | `/credits` | Photograph sources, photographers and licences |
@@ -49,7 +49,7 @@ Plus `404.html`, `robots.txt`, `sitemap.xml`, favicon and a brand sheet.
 |---|---|---|
 | Discovery | US$150,000 | Non-dilutive grant |
 | Proof | US$650,000 | Grant + independent evaluation |
-| Scale | US$3,500,000 | Blended grant + recoverable capital |
+| Scale | US$7,000,000 | Blended grant + recoverable capital |
 | Avenore Fellowship | US$50,000 stipend | Individual, no equity |
 
 ---
@@ -89,7 +89,7 @@ The remaining photographs come from Unsplash under the [Unsplash License](https:
 
 ## Partner logos
 
-The 12 marks in `public/assets/logos/partners/` — Northline, Meridian, Solstice, Halcyon, Cedar, Atlas, Lantern, Vantage, Quorum, Kestrel, Harbour and Beacon — are provisional brand marks created for this build, and are used across the home page, `/funders` and `/fellowship`.
+The 21 marks in `public/assets/logos/partners/` — Northline, Meridian, Solstice, Halcyon, Cedar, Atlas, Lantern, Vantage, Quorum, Kestrel, Harbour and Beacon — are provisional brand marks created for this build, and are used across the home page, `/funders` and `/fellowship`.
 
 Before the site is public, swap them for assets from signed partners:
 
