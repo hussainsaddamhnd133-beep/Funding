@@ -77,16 +77,20 @@ favicon.svg                 site icon (public root)
 
 ## Photography
 
-Every photograph on the site is an original editorial image generated with an AI image model under Avenore's direction, then cropped and resized for layout. The set is deliberately global — Kenya, Nigeria, Ghana, Nepal, Vietnam, Indonesia, Peru, Colombia and London — so the site does not read as a single-country fund. Two retained documentary frames (rice planting, Bangladesh and a Mumbai courier) are still in the set and are noted with their licences on the credits page.
+Every photograph on the site is a real documentary or editorial photograph, not a generated image. The set is deliberately global — East and West Africa, South Asia, South-East Asia, Latin America, plus a London working session — and no image is reused between portfolio cards, so the site does not read as a single-country fund.
 
-The site credits page at `/credits` states, for every image, what it shows and that it is illustrative. Two things to keep in mind:
+Sources:
 
-- **Illustrative, not evidence.** People in these images are not employees, fellows or portfolio founders, and a pictured place is not necessarily one of our investments. The captions and `/credits` say so; keep that wording if the image set changes.
+- **Unsplash** (Unsplash License — commercial use, no attribution required, credited as good practice)
+- **Unsplash+** — one image only (`logistics.jpg`); requires a paid subscription, **replace before launch**
+- **Wikimedia Commons** — `health-nigeria.jpg` (Gavi / The Vaccine Alliance), `market.jpg` and `vendor.jpg` (President's Malaria Initiative). CC-licensed; check the file page for the exact licence and attribution wording before launch.
+
+`/credits` lists every image with its source and licence. Two things to keep in mind:
+
+- **Illustrative, not evidence.** People in these images are not employees, fellows or portfolio founders, and a pictured place is not necessarily one of our investments. Keep that wording if the image set changes.
 - **Keep `/credits` online** and update it whenever an image is replaced.
 
-The earlier documentary photographs sourced from Unsplash and Wikimedia Commons — the Odisha health-worker image (Pippa Ranger / DFID, CC BY-SA 2.0), the paddy-field, Indian classroom, spice stall, flower cart, hand pump and solar-farm frames — have been retired from the site.
-
----
+The AI-generated images used in an earlier version of this site have been retired.
 
 ## Partner logos
 
