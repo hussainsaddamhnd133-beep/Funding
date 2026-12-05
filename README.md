@@ -39,7 +39,7 @@ npm run applications -- --track proof
 | Funders | `/funders` | Co-funding model, 21 partner logos, enquiry form |
 | About | `/about` | Mission, story, principles, leadership, governance, contact |
 | Apply | `/apply` | Working 3-step application with validation, draft saving, API submission |
-| Credits | `/credits` | Photograph sources, photographers and licences |
+| Credits | `/credits` | How each photograph was made, and its licence |
 
 Plus `404.html`, `robots.txt`, `sitemap.xml`, favicon and a brand sheet.
 
@@ -77,13 +77,14 @@ favicon.svg                 site icon (public root)
 
 ## Photography
 
-Every photograph is a real documentary image, sourced from Unsplash or Wikimedia Commons, then cropped and resized for layout. Nothing on the site is AI-generated.
+Every photograph on the site is an original editorial image generated with an AI image model under Avenore's direction, then cropped and resized for layout. The set is deliberately global — Kenya, Nigeria, Ghana, Tanzania, Nepal, Vietnam, Indonesia, the Philippines, Colombia and London — and no image is reused between portfolio cards, so the site does not read as a single-country fund.
 
-The site credits page at `/credits` lists each image, its source and its licence. One image needs attribution wherever it appears:
+The site credits page at `/credits` states, for every image, what it shows and that it is illustrative. Two things to keep in mind:
 
-- `health-worker.jpg` — Pippa Ranger / DFID, *Community health worker gives a vaccination in Odisha state, India*, **CC BY-SA 2.0**. The cropped version on this site is shared under the same licence.
+- **Illustrative, not evidence.** People in these images are not employees, fellows or portfolio founders, and a pictured place is not necessarily one of our investments. The captions and `/credits` say so; keep that wording if the image set changes.
+- **Keep `/credits` online** and update it whenever an image is replaced.
 
-The remaining photographs come from Unsplash under the [Unsplash License](https://unsplash.com/license), which does not require attribution. Keep `/credits` online even if the image set changes.
+The earlier documentary photographs sourced from Unsplash and Wikimedia Commons (including Pippa Ranger / DFID's Odisha health-worker image, CC BY-SA 2.0) have been retired from the site.
 
 ---
 
