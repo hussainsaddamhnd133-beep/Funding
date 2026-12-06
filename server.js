@@ -699,6 +699,18 @@ async function handleAdminBackup(req, res) {
   res.end(JSON.stringify(payload, null, 2));
 }
 
+/* Cheap poll target for the panel: how many applications exist right now. */
+async function handleAdminCount(req, res) {
+  if (!requireAdmin(req, res)) return;
+  const applications = await readStore("applications.json");
+  const enquiries = await readStore("enquiries.json");
+  return sendJson(res, 200, {
+    ok: true,
+    total: Array.isArray(applications) ? applications.length : 0,
+    enquiries: Array.isArray(enquiries) ? enquiries.length : 0
+  });
+}
+
 /* Storage health: is the data directory writable, how much is stored. */
 async function handleAdminHealth(req, res) {
   if (!requireAdmin(req, res)) return;
@@ -888,6 +900,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/admin/status" && req.method === "POST") return await handleAdminUpdate(req, res, url);
     if (url.pathname === "/api/admin/backup" && req.method === "GET") return await handleAdminBackup(req, res);
     if (url.pathname === "/api/admin/health" && req.method === "GET") return await handleAdminHealth(req, res);
+    if (url.pathname === "/api/admin/count" && req.method === "GET") return await handleAdminCount(req, res);
     if ((url.pathname === "/api/admin/export" || url.pathname === "/api/admin/export/enquiries") && req.method === "GET") {
       return await handleAdminExport(req, res, url);
     }

@@ -16,6 +16,8 @@
   var searchEl = document.querySelector("[data-admin-search]");
   var statusEl = document.querySelector("[data-admin-status]");
   var totalEl = document.querySelector("[data-stat-total]");
+  var newCountEl = document.querySelector("[data-new-count]");
+  var lastUpdatedEl = document.querySelector("[data-last-updated]");
   var shownEl = document.querySelector("[data-stat-shown]");
 
   var drawer = document.querySelector("[data-detail]");
@@ -23,6 +25,9 @@
 
   var stages = [];
   var openApp = null;
+  var knownRefs = null;      // references already shown to this admin
+  var newRefs = [];          // arrived since the last manual refresh
+  var pollTimer = null;
 
   function esc(v) {
     return String(v == null ? "" : v)
@@ -72,6 +77,7 @@
     loginSection.hidden = true;
     panel.hidden = false;
     logoutBtn.hidden = false;
+    startPolling();
   }
 
   function signIn(withToken) {
@@ -141,6 +147,9 @@
     request("/api/admin/logout", { method: "POST" })
       .catch(function () {})
       .then(function () {
+        stopPolling();
+        knownRefs = null;
+        newRefs = [];
         panel.hidden = true;
         logoutBtn.hidden = true;
         loginSection.hidden = false;
@@ -153,6 +162,25 @@
     stages = payload.stages || [];
     totalEl.textContent = payload.total || 0;
     shownEl.textContent = payload.shown || 0;
+    if (lastUpdatedEl) {
+      lastUpdatedEl.textContent = "updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    // Highlight applications that arrived while this tab was open.
+    var refs = (payload.data || []).map(function (a) { return a.reference; });
+    if (knownRefs === null) {
+      knownRefs = refs.slice();
+    } else {
+      refs.forEach(function (r) {
+        if (knownRefs.indexOf(r) === -1 && newRefs.indexOf(r) === -1) newRefs.push(r);
+      });
+    }
+    if (newRefs.length) {
+      if (newCountEl) {
+        newCountEl.hidden = false;
+        newCountEl.textContent = newRefs.length;
+      }
+    }
 
     if (!statusEl.options.length || statusEl.options.length === 1) {
       statusEl.innerHTML = '<option value="">All statuses</option>' +
@@ -211,7 +239,8 @@
     }
     emptyEl.hidden = true;
     rowsEl.innerHTML = list.map(function (a) {
-      return '<tr data-ref="' + esc(a.reference) + '">' +
+      var isNew = newRefs.indexOf(a.reference) !== -1 ? " is-new" : "";
+      return '<tr class="' + (isNew ? "is-new" : "") + '" data-ref="' + esc(a.reference) + '">' +
         '<td><span class="mono">' + esc(a.reference) + "</span></td>" +
         '<td><strong>' + esc(a.name) + "</strong>" +
           (a.organisation ? '<br><span class="admin-dim">' + esc(a.organisation) + "</span>" : "") + "</td>" +
@@ -253,7 +282,43 @@
     searchTimer = setTimeout(load, 280);
   });
   statusEl.addEventListener("change", load);
-  document.querySelector("[data-refresh]").addEventListener("click", load);
+  function markAllSeen() {
+    newRefs.forEach(function (r) {
+      if (knownRefs && knownRefs.indexOf(r) === -1) knownRefs.push(r);
+    });
+    newRefs = [];
+    if (newCountEl) {
+      newCountEl.hidden = true;
+      newCountEl.textContent = "0";
+    }
+  }
+
+  document.querySelector("[data-refresh]").addEventListener("click", function () {
+    markAllSeen();
+    load();
+  });
+
+  /* Poll just the count endpoint so a new application shows up without a
+     refresh. Only the total is fetched, so this stays cheap. */
+  function startPolling() {
+    stopPolling();
+    pollTimer = setInterval(function () {
+      // Do not yank the table while a status change is in flight.
+      if (document.body.style.overflow === "hidden") return;
+      request("/api/admin/count")
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (info) {
+          if (!info) return;
+          if (lastUpdatedEl && info.total !== Number(totalEl.textContent)) load();
+        })
+        .catch(function () {});
+    }, 30000);
+  }
+
+  function stopPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = null;
+  }
 
   function quickFilter(e) {
     var btn = e.target.closest("[data-quick]");

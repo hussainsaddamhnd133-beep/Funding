@@ -59,14 +59,17 @@
         <div>
           <p class="mono" style="color:var(--accent)">Admin / applications</p>
           <h1 class="h3" style="margin:.4rem 0 0">Applications</h1>
-          <p class="body-sm" style="margin:.4rem 0 0"><span data-stat-total>0</span> total &middot; <span data-stat-shown>0</span> shown</p>
+          <p class="body-sm" style="margin:.4rem 0 0"><span data-stat-total>0</span> total &middot; <span data-stat-shown>0</span> shown &middot; <span data-last-updated>not loaded yet</span></p>
         </div>
         <div class="admin-tools">
           <input type="search" data-admin-search placeholder="Search name, email, phone, ref…" aria-label="Search applications">
           <select data-admin-status aria-label="Filter by status">
             <option value="">All statuses</option>
           </select>
-          <button class="btn btn--ghost btn--sm" type="button" data-refresh>Refresh</button>
+          <button class="btn btn--ghost btn--sm" type="button" data-refresh>
+            Refresh
+            <span class="admin-new" data-new-count hidden>0</span>
+          </button>
           <span class="admin-data-tools">
             <a class="btn btn--ghost btn--sm" href="/api/admin/export" download>CSV</a>
             <a class="btn btn--ghost btn--sm" href="/api/admin/backup" download>Backup</a>
