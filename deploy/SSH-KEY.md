@@ -99,6 +99,33 @@ ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... your-name-or-email
 
 Copy **all of it**, including `ssh-ed25519` at the start.
 
+## 2b. Filling in the "Add SSH key" form
+
+Hostinger (and GitHub, and every other host) asks for two fields. They are unrelated to each other:
+
+| Field | What to put | Example |
+|---|---|---|
+| **Name** / Label / Title | Anything that helps **you** remember which machine the key is on. It is just a label — the server never uses it. | `rahul-laptop`, `office-dell`, `avenore-admin` |
+| **SSH key content** / Public key | The **whole single line** from `id_ed25519.pub`, starting with `ssh-ed25519` | `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI… rahul-laptop` |
+
+The content line has exactly three space-separated parts:
+
+```
+ssh-ed25519  AAAAC3NzaC1lZDI1NTE5AAAAIF8I8VwTTKxBGplGQ40+nAazemP2417oNh90EailpWG2  rahul-laptop
+└── type ──┘  └──────────────────── key data (one long token) ─────────────────────┘  └─ comment ─┘
+```
+
+- Keep the trailing comment — it is only a label, harmless either way.
+- One line. If it wrapped across lines when copying, delete the line breaks.
+- No `-----BEGIN…` header. If the text starts with `-----BEGIN OPENSSH PRIVATE KEY-----` you have opened the **private** file by mistake: stop, close it, and use the `.pub` one.
+
+**Check before pasting:** the content must be one line and end with `.pub`'s comment. A quick sanity test on your laptop:
+
+```bash
+grep -c "BEGIN OPENSSH PRIVATE" ~/.ssh/id_ed25519.pub    # must print 0
+head -c 11 ~/.ssh/id_ed25519.pub                         # must print ssh-ed25519
+```
+
 ## 3. Add it to the VPS
 
 **During VPS creation (easiest).** The Hostinger wizard has an *SSH keys* step: paste the public key there. From then on you log in with the key, and password login can stay off.
