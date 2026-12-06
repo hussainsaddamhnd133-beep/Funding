@@ -78,14 +78,21 @@ That URL is your API. `GET <url>?path=health` should return `{"ok":true,...}`.
 
 ## 4. Point the site at it
 
-Edit `public/assets/js/config.js`:
+The file is **`public/assets/js/config.js`** — in the repository that is
+`public/` → `assets/` → `js/` → `config.js`. It is a plain text file; open it in any editor.
+
+Change **one line** near the bottom — paste your `/exec` URL between the quotes:
 
 ```js
-window.AVENORE_CONFIG = {
-  API_BASE: "https://script.google.com/macros/s/AKfycb.../exec",
-  ADMIN_MODE: "token"
-};
+  API_BASE: "",
 ```
+```js
+  API_BASE: "https://script.google.com/macros/s/AKfycb.../exec",
+```
+
+`ADMIN_MODE` does not need touching: the file detects that `API_BASE` is set and switches the admin page to token mode by itself. Leave everything else alone.
+
+If you are editing on GitHub in the browser: open the file → pencil icon (**Edit**) → paste → **Commit changes**.
 
 Then deploy the static site (`docs/`). Nothing else changes — the apply form, `/track` and `/admin` all work.
 

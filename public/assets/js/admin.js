@@ -5,7 +5,7 @@
   var CSRF = { "X-Requested-With": "avenore-admin" };
   var CFG = window.AVENORE_CONFIG || {};
   var API_BASE = (CFG.API_BASE || "").replace(/\/+$/, "");
-  var TOKEN_MODE = Boolean(API_BASE); // Apps Script backend: token per request
+  var TOKEN_MODE = Boolean(API_BASE) || CFG.ADMIN_MODE === "token";
   var TOKEN_KEY = "avenore.admin.token";
   var loginSection = document.querySelector("[data-admin-login]");
   var panel = document.querySelector("[data-admin-panel]");

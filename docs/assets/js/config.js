@@ -1,21 +1,39 @@
-/* Avenore Fund — backend location.
- *
- * Leave API_BASE empty when the API runs on the same domain (VPS, Render,
- * Railway, Fly — anything running server.js). Requests go to /api/...
- *
- * Set API_BASE to a Google Apps Script URL when you want applications to go
- * straight into a Google Sheet with no server at all. Setup:
- *   integrations/google-apps-script/README.md
- *
- *   window.AVENORE_CONFIG = {
- *     API_BASE: "https://script.google.com/macros/s/AKfy.../exec"
- *   };
- */
+/* ============================================================
+   Avenore Fund — backend location
+   ============================================================
+
+   TWO WAYS TO RUN THIS SITE
+
+   1. With server.js (VPS, Render, Railway, Fly, Hostinger VPS)
+      Leave API_BASE empty. The site calls /api/... on its own domain.
+
+   2. With Google Apps Script (no server at all)
+      Paste your Web app URL below, and change ADMIN_MODE to "token".
+
+        https://script.google.com/macros/s/AKfycb.../exec
+
+   Full setup: integrations/google-apps-script/README.md
+   ============================================================ */
+
 window.AVENORE_CONFIG = {
+  /* "" for server.js, or the Apps Script /exec URL */
   API_BASE: "",
 
-  /* The Apps Script backend has no cookie sessions; it checks ADMIN_TOKEN on
-     each admin request instead. The admin page asks for it and keeps it in
-     sessionStorage only when API_BASE is set. */
-  ADMIN_MODE: "cookie" // "cookie" (server.js) or "token" (Apps Script)
+  /* "cookie"  — server.js: signing in sets an HttpOnly session cookie
+     "token"   — Apps Script: the ADMIN_TOKEN is sent with each admin request
+     Use "token" whenever API_BASE is set. */
+  ADMIN_MODE: "cookie"
 };
+
+/* ------------------------------------------------------------
+   Nothing below needs editing.
+   ------------------------------------------------------------ */
+
+/* If API_BASE is set, switch the admin page to token mode automatically,
+   so a half-finished edit cannot leave you with a panel that never loads. */
+(function () {
+  var cfg = window.AVENORE_CONFIG || {};
+  if (cfg.API_BASE && String(cfg.API_BASE).trim() !== "") {
+    cfg.ADMIN_MODE = "token";
+  }
+})();
