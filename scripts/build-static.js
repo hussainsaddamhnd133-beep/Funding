@@ -45,6 +45,7 @@ for (const name of pages) {
 }
 
 // The admin panel is not part of the static preview: it needs the API and a token.
+// Track the config file so a deployment pointed at Apps Script ships with it.
 for (const f of ["admin.html", "assets/js/admin.js"]) {
   fs.rmSync(path.join(out, f), { force: true });
 }

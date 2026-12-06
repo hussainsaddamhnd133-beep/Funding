@@ -3,9 +3,14 @@
   "use strict";
 
   var CSRF = { "X-Requested-With": "avenore-admin" };
+  var CFG = window.AVENORE_CONFIG || {};
+  var API_BASE = (CFG.API_BASE || "").replace(/\/+$/, "");
+  var TOKEN_MODE = Boolean(API_BASE); // Apps Script backend: token per request
+  var TOKEN_KEY = "avenore.admin.token";
   var loginSection = document.querySelector("[data-admin-login]");
   var panel = document.querySelector("[data-admin-panel]");
   var loginForm = document.querySelector("[data-login-form]");
+  var tokenHint = document.querySelector("[data-token-hint]");
   var loginError = document.querySelector("[data-login-error]");
   var logoutBtn = document.querySelector("[data-logout]");
 
@@ -68,7 +73,34 @@
     var opts = options || {};
     opts.credentials = "same-origin";
     opts.headers = authHeaders(opts.headers || {});
-    return fetch(url, opts);
+
+    if (!TOKEN_MODE) return fetch(url, opts);
+
+    /* Apps Script backend: one endpoint, the path travels in the body/query,
+       and the admin token is sent explicitly because there are no cookies. */
+    var token = "";
+    try { token = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) {}
+    var path = url.replace(/^\/api\//, "");
+    var method = (opts.method || "GET").toUpperCase();
+
+    if (method === "GET") {
+      var qIndex = url.indexOf("?");
+      var qs = qIndex > -1 ? url.slice(qIndex + 1) : "";
+      var params = new URLSearchParams(qs);
+      params.set("path", path.split("?")[0]);
+      params.set("token", token);
+      return fetch(API_BASE + "?" + params.toString(), { headers: { Accept: "application/json" } });
+    }
+
+    var body = {};
+    try { body = JSON.parse(opts.body || "{}"); } catch (e) {}
+    body.path = path;
+    body.token = token;
+    return fetch(API_BASE, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(body)
+    });
   }
 
   /* ---------- Session ---------- */
@@ -81,6 +113,23 @@
   }
 
   function signIn(withToken) {
+    if (TOKEN_MODE) {
+      try { sessionStorage.setItem(TOKEN_KEY, withToken); } catch (e) {}
+      return request("/api/admin/applications")
+        .then(function (res) {
+          if (res.status === 401 || res.status === 403) {
+            try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+            throw new Error("That token was rejected.");
+          }
+          return res.json();
+        })
+        .then(function (payload) {
+          if (!payload || payload.error) throw new Error((payload && payload.error) || "Could not sign in.");
+          showPanel();
+          applyPayload(payload);
+        });
+    }
+
     return request("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -144,6 +193,16 @@
 
   logoutBtn.addEventListener("click", function () {
     closeDrawer();
+    if (TOKEN_MODE) {
+      try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      stopPolling();
+      knownRefs = null;
+      newRefs = [];
+      panel.hidden = true;
+      logoutBtn.hidden = true;
+      loginSection.hidden = false;
+      return;
+    }
     request("/api/admin/logout", { method: "POST" })
       .catch(function () {})
       .then(function () {
@@ -514,6 +573,22 @@
       .catch(function () {});
   }
 
-  /* ---------- Boot: pick up an existing cookie session ---------- */
-  resumeSession().then(function (ok) { if (ok) loadHealth(); });
+  /* ---------- Boot ---------- */
+  if (tokenHint && TOKEN_MODE) {
+    tokenHint.textContent = "Google Apps Script backend: the token is checked on every request and kept only in this tab.";
+  }
+  if (TOKEN_MODE) {
+    // Nothing is stored between visits beyond the tab's sessionStorage.
+    var saved = "";
+    try { saved = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) {}
+    if (saved) {
+      var field = loginForm.querySelector('[name="token"]');
+      if (field) field.value = saved;
+      signIn(saved).catch(function () {
+        try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      });
+    }
+  } else {
+    resumeSession().then(function (ok) { if (ok) loadHealth(); });
+  }
 })();

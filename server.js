@@ -109,7 +109,8 @@ function securityHeaders(req, res) {
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       "script-src 'self'",
-      "connect-src 'self'",
+      // script.google.com is only contacted if config.js points API_BASE there.
+      "connect-src 'self' https://script.google.com https://script.googleusercontent.com",
       "base-uri 'self'",
       "form-action 'self'",
       "frame-ancestors 'none'",

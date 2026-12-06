@@ -5,6 +5,24 @@
   var root = document.querySelector("[data-apply-root]");
   if (!root) return;
 
+  /* Works with either backend: same-origin /api on a real server, or a Google
+     Apps Script URL when API_BASE is set in config.js. */
+  function apiFetch(path, options) {
+    var cfg = window.AVENORE_CONFIG || {};
+    var base = (cfg.API_BASE || "").replace(/\/+$/, "");
+    if (!base) return fetch(path, options);
+
+    // Apps Script: POST with the path in the body, and no CORS preflight.
+    var payload = {};
+    try { payload = JSON.parse((options && options.body) || "{}"); } catch (e) {}
+    payload.path = path.replace(/^\/api\//, "");
+    return fetch(base, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+  }
+
   var form = root.querySelector("[data-apply-form]");
   var steps = Array.prototype.slice.call(root.querySelectorAll(".form-step"));
   var progress = Array.prototype.slice.call(root.querySelectorAll("[data-progress]"));
@@ -282,7 +300,7 @@
     var original = submitBtn.innerHTML;
     submitBtn.textContent = "Submitting…";
 
-    fetch("/api/applications", {
+    apiFetch("/api/applications", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)

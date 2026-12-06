@@ -5,6 +5,19 @@
   var form = document.querySelector("[data-track-form]");
   if (!form) return;
 
+  /* Same as the apply form: relative /api on a real server, or a Google Apps
+     Script URL from config.js. */
+  function apiGet(path, params) {
+    var cfg = window.AVENORE_CONFIG || {};
+    var base = (cfg.API_BASE || "").replace(/\/+$/, "");
+    var query = new URLSearchParams(params || {}).toString();
+    if (!base) return fetch(path + (query ? "?" + query : ""), { headers: { Accept: "application/json" } });
+
+    var p = Object.assign({ path: path.replace(/^\/api\//, "") }, params || {});
+    var url = base + "?" + new URLSearchParams(p).toString();
+    return fetch(url, { headers: { Accept: "application/json" } });
+  }
+
   var resultBox = document.querySelector("[data-track-result]");
   var errorBanner = document.querySelector("[data-track-error]");
   var submit = form.querySelector("[data-track-submit]");
@@ -136,9 +149,7 @@
     submit.textContent = "Checking…";
     errorBanner.hidden = true;
 
-    var url = "/api/track?ref=" + encodeURIComponent(ref) + "&contact=" + encodeURIComponent(contact);
-
-    fetch(url, { headers: { Accept: "application/json" } })
+    apiGet("/api/track", { ref: ref, contact: contact })
       .then(function (res) {
         return res.json().then(function (body) { return { ok: res.ok, status: res.status, body: body }; });
       })

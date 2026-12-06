@@ -366,6 +366,27 @@ Behind nginx set `TRUST_PROXY=1` (the installer does) so rate limits and Secure 
 
 Two caveats on shared hosting: the app is **stopped when idle** and restarted on the next request (the first visit after a quiet spell is slower), and the disk is your hosting space rather than a mounted volume — so schedule `node scripts/backup.js backup --to <outside folder>` and keep copies off the server.
 
+### No server at all — Google Sheets backend
+
+If you would rather not rent or manage a VPS, the site can be fully static and
+applications can go straight into a **Google Sheet in your Drive** via Google
+Apps Script. Same form, same references (`AVN-2026-0001`, `0002`, … one per
+application), same `/track` page and the same admin list — the storage is just a
+spreadsheet.
+
+```js
+// public/assets/js/config.js
+window.AVENORE_CONFIG = {
+  API_BASE: "https://script.google.com/macros/s/AKfycb.../exec",
+  ADMIN_MODE: "token"
+};
+```
+
+Full setup: [`integrations/google-apps-script/README.md`](integrations/google-apps-script/README.md).
+Deploy the static site anywhere (Vercel, Netlify, GitHub Pages, shared hosting).
+Trade-offs: no CSV/backup buttons (the Sheet is the export), no server-side rate
+limit (Google quotas apply), and the admin token travels with each request.
+
 ### Vercel
 
 `vercel.json` builds the static site into `docs/` and serves it. That gives you the marketing pages, portfolio and photo credits — but **not** `/apply` submissions, `/api/track` or `/admin`, because there is no writable disk.
