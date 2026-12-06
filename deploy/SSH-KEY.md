@@ -37,7 +37,23 @@ ssh-keygen -t ed25519 -C "your-name-or-email"
 
 Press Enter to accept `~/.ssh/id_ed25519`. Then choose a passphrase (recommended — it protects the key if your laptop is stolen).
 
-**Windows (PowerShell)**
+### What the passphrase is
+
+`ssh-keygen` asks: *Enter passphrase (empty for no passphrase)*.
+
+The passphrase **encrypts the private key file on your disk**. It is not the server's root password and it is never sent anywhere — it only unlocks `~/.ssh/id_ed25519` before your computer uses it to prove who you are.
+
+| | With a passphrase | Without (empty) |
+|---|---|---|
+| Private key file on stolen laptop | useless without the passphrase | anyone can log into your server |
+| Typing it | once per session (see `ssh-agent` below) | never |
+| Recommended | **yes, for a server that goes on the internet** | only for a throwaway test machine |
+
+A good passphrase is a few words, not a random string: `purple-tractor-eats-mango` is strong and you will not forget it. It is a different secret from the VPS root password — do not reuse that one.
+
+Forgot it? There is no recovery: generate a new key, add the new public key to the server, and delete the old one from `~/.ssh/authorized_keys`.
+
+**Enter passphrase (empty for no passphrase):**
 
 ```powershell
 ssh-keygen -t ed25519 -C "your-name-or-email"
@@ -102,6 +118,17 @@ ssh root@203.0.113.45          # replace with your VPS IPv4
 ```
 
 First connection asks you to confirm the fingerprint — type `yes`.
+
+Typing the passphrase every time gets old. Unlock the key once per session:
+
+```bash
+eval "$(ssh-agent -s)"
+ssh-add ~/.ssh/id_ed25519          # asks for the passphrase once
+ssh root@203.0.113.45              # no prompt now
+```
+
+On macOS the keychain remembers it: `ssh-add --apple-use-keychain ~/.ssh/id_ed25519`.
+On Windows, the OpenSSH Authentication Agent service does the same — enable it once in `services.msc`, then `ssh-add`.
 
 To avoid typing the IP every time, add to `~/.ssh/config`:
 
