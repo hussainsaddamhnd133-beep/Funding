@@ -257,6 +257,98 @@ Reference numbers are derived from the highest number already used that year, so
 
 ---
 
+## Deploying, and where the API lives
+
+**Every API endpoint lives on the same domain as the website.** There is no separate backend URL to configure:
+
+```
+https://your-domain.com/api/track                     client tracking
+https://your-domain.com/api/admin/login               admin sign-in
+https://your-domain.com/api/admin/applications        admin list
+https://your-domain.com/api/admin/status?ref=…        admin status change
+https://your-domain.com/api/health                    uptime probe
+```
+
+The front-end calls `/api/...` relatively, so **the same build works at `localhost:3000`, on a subdomain, or on a bare domain** with no rebuild. Check any deployment with `https://your-domain.com/api/health` — `{"ok":true,…}` means the API is live.
+
+### The one requirement: a disk that survives a deploy
+
+Applications are JSON files in `DATA_DIR`. The host must keep that directory between deploys **and** be writable. That single fact decides which host you can use.
+
+| Host | Works? | Why |
+|---|---|---|
+| **Render** (Web Service) | ✅ | `render.yaml` included: 1 GB disk mounted at `/var/data` |
+| **Railway** | ✅ | Uses the `Dockerfile`; attach a volume at `/data` |
+| **Fly.io** | ✅ | `fly.toml` included; create a volume first |
+| **Hostinger — VPS** | ✅ | Full root: Node + nginx/systemd, data on the VPS disk |
+| **Hostinger — Web/Cloud hosting (Web App)** | ✅ | Node 18–24 supported, deploy from GitHub or a ZIP. Set `DATA_DIR` to a folder inside your hosting space and take backups — see the note below |
+| **Vercel** | ⚠️ **static only** | Serverless functions get a read-only filesystem (`/tmp` is wiped per request), so applications would be **silently lost**. `vercel.json` here deploys the marketing site only; the apply form and `/admin` are off. Use Vercel for the brochure site + a Render/Railway/Fly service for the API, or don't use Vercel for this project |
+| **Netlify / GitHub Pages** | ⚠️ static only | Same reason |
+
+### Render (recommended, ~5 minutes)
+
+1. Push this branch, then in Render: **New → Blueprint**, pick the repo. It reads `render.yaml`.
+2. It creates the service, a 1 GB disk at `/var/data`, and generates `ADMIN_TOKEN` and `IP_SALT`.
+3. Copy the generated `ADMIN_TOKEN` from **Environment**, open `https://<your-app>.onrender.com/admin`, paste it.
+4. Health check: `/api/health`. The panel footer shows where data is stored and warns if the disk is not writable.
+
+### Railway
+
+1. **New Project → Deploy from GitHub**. It detects the `Dockerfile`.
+2. Add a **Volume** mounted at `/data`.
+3. Variables: `ADMIN_TOKEN=<openssl rand -hex 32>`, `DATA_DIR=/data`, `TRUST_PROXY=1`.
+4. Settings → **Generate Domain**, then open `/admin`.
+
+### Fly.io
+
+```bash
+fly launch --no-deploy          # reads fly.toml
+fly volumes create avenore_data --size 1
+fly secrets set ADMIN_TOKEN=$(openssl rand -hex 32) IP_SALT=$(openssl rand -hex 16)
+fly deploy
+```
+`TRUST_PROXY=1` and `DATA_DIR=/data` are already in `fly.toml`.
+
+### Hostinger
+
+**On a VPS (most control):** install Node 20/22, copy the repo to `/var/www/avenore`, then run it under systemd and put nginx in front:
+
+```ini
+# /etc/systemd/system/avenore.service
+[Unit]
+Description=Avenore Fund
+After=network.target
+
+[Service]
+WorkingDirectory=/var/www/avenore
+ExecStart=/usr/bin/node server.js
+Environment=PORT=3000 DATA_DIR=/var/www/avenore/data
+Environment=ADMIN_TOKEN=replace-with-openssl-rand-hex-32
+Environment=NODE_ENV=production
+Restart=always
+User=www-data
+
+[Install]
+WantedBy=multi-user.target
+```
+```bash
+sudo systemctl enable --now avenore
+# nginx: proxy_pass http://127.0.0.1:3000; then certbot --nginx -d your-domain.com
+```
+No `TRUST_PROXY` needed if nginx forwards to localhost and you keep nginx's `X-Forwarded-For` — but if you enable it, set `TRUST_PROXY=1` so rate limits see the real client.
+
+**On Web/Cloud hosting (Web App):** hPanel → **Create site → Web App → Import Git repository**. Framework: **Other**. Build: `npm install`. Start/entry file: `server.js`. Node 22. Add the same environment variables (`ADMIN_TOKEN`, `DATA_DIR`).
+
+Two caveats on shared hosting: the app is **stopped when idle** and restarted on the next request (the first visit after a quiet spell is slower), and the disk is your hosting space rather than a mounted volume — so schedule `node scripts/backup.js backup --to <outside folder>` and keep copies off the server.
+
+### Vercel
+
+`vercel.json` builds the static site into `docs/` and serves it. That gives you the marketing pages, portfolio and photo credits — but **not** `/apply` submissions, `/api/track` or `/admin`, because there is no writable disk.
+
+If you want the site on Vercel and a working application form, deploy this same repo to Render (above) and point the form at it — one small change in `public/assets/js/apply.js` and `public/assets/js/track.js`: replace the relative `"/api/..."` with the Render URL and allow it in the CSP `connect-src`. Everything else stays the same. The server warns loudly at boot if it ever finds itself running on Vercel.
+
+---
+
 ## Deployment
 
 The app is one Node process serving static files + JSON storage.

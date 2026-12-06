@@ -16,7 +16,11 @@ const fsp = require("fs/promises");
 const path = require("path");
 const crypto = require("crypto");
 
-const PORT = Number(process.env.PORT || 3000);
+/* Managed hosts usually inject PORT. Some (Passenger-based shared hosting)
+   pass a socket path instead, and some give a PORT that is already a string
+   with whitespace — normalise both. */
+const RAW_PORT = String(process.env.PORT || "3000").trim();
+const PORT = /^\d+$/.test(RAW_PORT) ? Number(RAW_PORT) : RAW_PORT;
 const HOST = process.env.HOST || "0.0.0.0";
 const PUBLIC_DIR = path.join(__dirname, "public");
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
@@ -164,6 +168,15 @@ function withStore(file, fn) {
   // Keep the chain alive even if this caller throws.
   storeQueues.set(file, run.catch(() => {}));
   return run;
+}
+
+/* Filesystem checks must never hang: mkdir on a broken mount can block
+   indefinitely, which would freeze the whole process. */
+function withTimeout(promise, ms, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(label + " timed out")), ms).unref())
+  ]);
 }
 
 async function ensureStore(file) {
@@ -716,10 +729,10 @@ async function handleAdminHealth(req, res) {
   if (!requireAdmin(req, res)) return;
   const info = { ok: true, data_dir: path.resolve(DATA_DIR), files: {} };
   try {
-    await fsp.mkdir(DATA_DIR, { recursive: true });
+    await withTimeout(fsp.mkdir(DATA_DIR, { recursive: true }), 4000, "mkdir");
     const probe = path.join(DATA_DIR, `.write-test-${process.pid}`);
-    await fsp.writeFile(probe, "ok");
-    await fsp.rm(probe, { force: true });
+    await withTimeout(fsp.writeFile(probe, "ok"), 4000, "write");
+    await withTimeout(fsp.rm(probe, { force: true }), 4000, "cleanup");
     info.writable = true;
   } catch (err) {
     info.writable = false;
@@ -927,10 +940,44 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, HOST, () => {
-  console.log(`Avenore Fund running on http://${HOST}:${PORT}`);
-  console.log(`Data directory: ${DATA_DIR}`);
+server.listen(PORT, HOST, async () => {
+  const address = typeof PORT === "number" ? `${HOST}:${PORT}` : PORT;
+  console.log(`Avenore Fund running on ${address}`);
+  console.log(`Data directory: ${path.resolve(DATA_DIR)}`);
   console.log(ADMIN_TOKEN ? "Admin API: enabled" : "Admin API: disabled (set ADMIN_TOKEN to enable)");
+
+  // Fail loudly on hosts whose disk is wiped between deploys — silent data
+  // loss is the worst possible failure for an application form.
+  if (process.env.VERCEL) {
+    console.warn(
+      "[avenore] WARNING: running on Vercel. The filesystem is read-only except /tmp, " +
+      "which is wiped per request. Applications would be lost. " +
+      "Use a host with a persistent disk (Render, Railway, Fly, Hostinger, a VPS)."
+    );
+  }
+  // `node -e` style sanity checks aside, this must never take the process down.
+  try {
+    await withTimeout(fsp.mkdir(DATA_DIR, { recursive: true }), 5000, "mkdir");
+    const probe = path.join(DATA_DIR, `.write-test-${process.pid}`);
+    await withTimeout(fsp.writeFile(probe, "ok"), 5000, "write");
+    await withTimeout(fsp.rm(probe, { force: true }), 5000, "cleanup");
+    console.log("Data directory is writable: applications will be stored there.");
+    if (DATA_DIR.startsWith("/tmp")) {
+      console.warn("[avenore] WARNING: DATA_DIR is under /tmp — data will not survive a restart.");
+    }
+  } catch (err) {
+    console.error(`[avenore] WARNING: data directory is NOT writable (${err.message}).`);
+    console.error("[avenore] Applications will not be saved. Fix DATA_DIR or mount a persistent disk.");
+  }
 });
+
+/* Browsers keep the session; a deploy should not drop live requests. */
+for (const signal of ["SIGTERM", "SIGINT"]) {
+  process.on(signal, () => {
+    console.log(`[avenore] ${signal} received, closing.`);
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 8000).unref();
+  });
+}
 
 module.exports = server;
