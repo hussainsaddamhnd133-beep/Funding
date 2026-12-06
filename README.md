@@ -148,15 +148,50 @@ Impact figures on the portfolio page are written as reported at milestone review
 
 Returns `201 { "ok": true, "reference": "AVN-2026-0001" }`.
 
+A valid `phone` is **required** — it is both a contact route and one of the two keys a client can track with.
+
 - Server-side validation, field-length caps, honeypot and per-IP rate limiting (6 submissions/hour).
 - Reference numbers are sequential per calendar year.
-- `POST /api/enquiries` handles funder enquiries.
-- Reading submissions: set `ADMIN_TOKEN` and call `GET /api/applications` with `Authorization: Bearer <token>`; otherwise use `npm run applications`.
+- Every submission starts at status `received` and carries a `history` trail.
+
+### Client tracking — `GET /api/track`
+
+The applicant looks up their own file at **`/track`** (linked from the apply page). They need the reference **and** the email or phone they applied with.
+
+```bash
+curl "http://localhost:3000/api/track?ref=AVN-2026-0001&contact=asha@example.org"
+curl "http://localhost:3000/api/track?ref=AVN-2026-0001&contact=%2B91%2098765%2043210"
+```
+
+| Case | Response |
+|---|---|
+| Reference + contact match | `200 { ok, application }` |
+| No match | `404` |
+| Missing `ref` or `contact` | `400` |
+| More than 40 lookups / 15 min from one IP | `429` |
+
+Phone matching ignores spaces, dashes and brackets (digits only, 6+ digits). The public view exposes only: reference, name, project, track, submitted date, `status`, `stage_index`, the stage list, `history`, `decision_note`. It never returns email, phone, notes, IP hash or user agent.
+
+Stages, in order: `received → screening → review → interview → diligence → panel → approved | rejected`.
+
+### Admin panel — `/admin`
+
+Open `/admin` in a browser and paste `ADMIN_TOKEN` to sign in (kept in `localStorage` for that browser only). It lists every application with a search box, a status filter and clickable counts, and each row opens the full record — contact details, phone, every free-text answer, consent flags, submission metadata and stage history. Changing the status there is what the client sees on `/track` on their next lookup, including `approved` and `rejected` (with the optional note shown verbatim to the applicant).
 
 ```bash
 ADMIN_TOKEN=choose-a-long-secret npm start
-curl -H "Authorization: Bearer choose-a-long-secret" http://localhost:3000/api/applications
+curl -H "Authorization: Bearer choose-a-long-secret" http://localhost:3000/api/admin/applications
 ```
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/admin/applications?q=&status=` | All applications, newest first, full records |
+| `GET /api/admin/enquiries` | All funder enquiries |
+| `POST /api/admin/status?ref=AVN-2026-0001` | Set status; body `{ "status": "approved", "note": "…" }` |
+
+`POST /api/admin/status` appends to `history` and stores `note` as `decision_note`, which the client sees. Unknown statuses return `422`. Without `ADMIN_TOKEN` set, admin routes return `503`; a wrong token returns `401`.
+
+`GET /api/applications` and `GET /api/enquiries` still work with the same bearer token for scripts (`npm run applications` reads the JSON directly).
 
 The apply form also:
 
@@ -176,6 +211,7 @@ The app is one Node process serving static files + JSON storage.
 - **File storage:** mount a persistent volume at `data/`, or swap `appendRecord()` in `server.js` for a database/Sheets/CRM call. For real volume, store applications in Postgres or Airtable rather than a JSON file.
 - **Static-only hosts (GitHub Pages, Netlify):** the marketing pages work, but `/apply` needs the API. Point the form's `fetch` at your deployed API, or replace it with a hosted form endpoint.
 - **HTTPS + real email:** connect `programs@avenore.fund` to a real inbox and add a notification email on new applications before launch.
+- **Admin access:** serve `/admin` only over HTTPS, set a long random `ADMIN_TOKEN`, and rotate it if it is ever shared. Status changes write straight to `data/applications.json`.
 
 Environment variables:
 
@@ -184,7 +220,7 @@ Environment variables:
 | `PORT` | `3000` | Server port |
 | `HOST` | `0.0.0.0` | Bind address |
 | `DATA_DIR` | `./data` | Where JSON records live |
-| `ADMIN_TOKEN` | *(unset)* | Enables the read API |
+| `ADMIN_TOKEN` | *(unset)* | Enables `/api/admin/*` and the `/admin` panel |
 | `IP_SALT` | `avenore` | Salt for hashed IPs |
 
 ---

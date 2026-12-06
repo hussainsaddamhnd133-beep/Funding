@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — Avenore Fund</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0D0D0D">
+<link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Inter:wght@300..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/styles.css?v=6">
+</head>
+<body class="admin-body">
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="/" aria-label="Avenore Fund home">
+      <img class="brand__mark" src="/assets/logos/avenore-mark.svg?v=4" alt="" width="34" height="34">
+      <span class="brand__word">AVENORE<span class="brand__fund">.FUND</span></span>
+    </a>
+    <nav class="nav__links" aria-label="Primary">
+      <span class="nav__link" aria-current="page" style="color:var(--accent)">Admin</span>
+    </nav>
+    <div class="nav__actions">
+      <button class="btn btn--ghost btn--sm" type="button" data-logout hidden>Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="section" style="padding-top:calc(var(--header-h) + 2rem)">
+
+  <!-- Sign-in -->
+  <section data-admin-login>
+    <div class="wrap" style="max-width:480px">
+      <p class="mono" style="color:var(--accent)">Admin / applications</p>
+      <h1 class="h2" style="margin:.6rem 0 1.4rem">Sign in to review<br>applications.</h1>
+      <form class="track-form" data-login-form novalidate>
+        <div class="field">
+          <label for="a-token">Admin token</label>
+          <input id="a-token" name="token" type="password" autocomplete="current-password" required spellcheck="false">
+          <span class="field__hint">Set <code>ADMIN_TOKEN</code> on the server. It is kept in this browser only.</span>
+          <span class="field__error" data-error-for="token"></span>
+        </div>
+        <div class="form-actions" style="margin-top:1rem">
+          <button class="btn btn--primary" type="submit">Sign in</button>
+        </div>
+        <p class="form-error" data-login-error hidden role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Panel -->
+  <section data-admin-panel hidden>
+    <div class="wrap">
+
+      <div class="admin-head">
+        <div>
+          <p class="mono" style="color:var(--accent)">Admin / applications</p>
+          <h1 class="h3" style="margin:.4rem 0 0">Applications</h1>
+          <p class="body-sm" style="margin:.4rem 0 0"><span data-stat-total>0</span> total &middot; <span data-stat-shown>0</span> shown</p>
+        </div>
+        <div class="admin-tools">
+          <input type="search" data-admin-search placeholder="Search name, email, phone, ref…" aria-label="Search applications">
+          <select data-admin-status aria-label="Filter by status">
+            <option value="">All statuses</option>
+          </select>
+          <button class="btn btn--ghost btn--sm" type="button" data-refresh>Refresh</button>
+        </div>
+      </div>
+
+      <div class="admin-stats" data-admin-stats></div>
+
+      <div class="admin-tablewrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Reference</th>
+              <th scope="col">Applicant</th>
+              <th scope="col">Contact</th>
+              <th scope="col">Track / project</th>
+              <th scope="col">Status</th>
+              <th scope="col">Submitted</th>
+              <th scope="col"><span class="sr-only">Open</span></th>
+            </tr>
+          </thead>
+          <tbody data-admin-rows></tbody>
+        </table>
+      </div>
+
+      <p class="body-sm" data-admin-empty hidden style="margin-top:2rem">No applications match this filter.</p>
+    </div>
+  </section>
+
+  <!-- Detail drawer -->
+  <div class="admin-drawer" data-detail hidden aria-hidden="true">
+    <div class="admin-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <button class="admin-drawer__close" type="button" data-detail-close aria-label="Close">×</button>
+      <div data-detail-body></div>
+    </div>
+  </div>
+
+</main>
+
+<script src="/assets/js/admin.js?v=1" defer></script>
+</body>
+</html>

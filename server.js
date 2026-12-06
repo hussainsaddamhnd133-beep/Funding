@@ -39,7 +39,7 @@ const MIME = {
   ".pdf": "application/pdf"
 };
 
-const CLEAN_ROUTES = new Set(["/", "/programs", "/portfolio", "/fellowship", "/funders", "/about", "/apply", "/credits"]);
+const CLEAN_ROUTES = new Set(["/", "/programs", "/portfolio", "/fellowship", "/funders", "/about", "/apply", "/credits", "/track", "/admin"]);
 
 const rateBuckets = new Map();
 
@@ -153,6 +153,25 @@ function cleanMultiline(value, max = 5000) {
 }
 
 const TRACKS = new Set(["discovery", "proof", "scale", "fellowship"]);
+const TRACK_LABELS = {
+  discovery: "Discovery",
+  proof: "Proof",
+  scale: "Scale",
+  fellowship: "Fellowship"
+};
+
+/* Application workflow. Public (client-facing) stages only — internal notes stay private. */
+const STAGES = [
+  { key: "received",  label: "Application received",      desc: "Your application is in the queue and has been logged." },
+  { key: "screening", label: "Eligibility screening",     desc: "A programme partner is checking it against the track criteria." },
+  { key: "review",    label: "Under review",              desc: "The review team is reading the full application." },
+  { key: "interview", label: "Interview stage",           desc: "Shortlisted — a 30-minute call is being scheduled." },
+  { key: "diligence", label: "Due diligence",             desc: "References, documents and site checks are underway." },
+  { key: "panel",     label: "Panel decision",            desc: "Waiting on the decision panel." },
+  { key: "approved",  label: "Approved",                  desc: "Congratulations — your application has been approved." },
+  { key: "rejected",  label: "Not successful",            desc: "This application was not taken forward this round." }
+];
+const STAGE_KEYS = STAGES.map((s) => s.key);
 
 function validateApplication(payload) {
   const errors = [];
@@ -184,6 +203,8 @@ function validateApplication(payload) {
   if (!TRACKS.has(data.track)) errors.push("track");
   if (data.name.length < 2) errors.push("name");
   if (!emailOk.test(data.email)) errors.push("email");
+  // Phone is mandatory: the applicant must be contactable and can track by it.
+  if (!/^[+]?[0-9][0-9\s().-]{6,}$/.test(data.phone)) errors.push("phone");
   if (data.country.length < 2) errors.push("country");
   if (data.role.length < 2) errors.push("role");
   if (data.project.length < 2) errors.push("project");
@@ -224,7 +245,9 @@ async function handleApplication(req, res) {
   data.submitted_at = new Date().toISOString();
   data.ip_hash = crypto.createHash("sha256").update(ip + (process.env.IP_SALT || "avenore")).digest("hex").slice(0, 16);
   data.user_agent = clean(req.headers["user-agent"], 300);
-  data.status = "new";
+  data.status = "received";
+  data.track_label = TRACK_LABELS[data.track] || data.track;
+  data.history = [{ status: "received", at: data.submitted_at, note: "", by: "system" }];
 
   const saved = await appendRecord("applications.json", data);
   return sendJson(res, 201, { ok: true, reference: saved.reference, received_at: saved.submitted_at });
@@ -260,15 +283,158 @@ async function handleEnquiry(req, res) {
   return sendJson(res, 201, { ok: true, reference: saved.reference });
 }
 
-async function handleAdmin(req, res, url) {
-  if (!ADMIN_TOKEN) return sendJson(res, 404, { error: "Not found" });
+function requireAdmin(req, res) {
+  if (!ADMIN_TOKEN) {
+    sendJson(res, 503, { error: "Admin API is disabled. Set ADMIN_TOKEN to enable it." });
+    return false;
+  }
   const auth = req.headers.authorization || "";
-  if (auth !== `Bearer ${ADMIN_TOKEN}`) return sendJson(res, 401, { error: "Unauthorised" });
+  if (auth !== `Bearer ${ADMIN_TOKEN}`) {
+    sendJson(res, 401, { error: "Unauthorised" });
+    return false;
+  }
+  return true;
+}
 
-  const which = url.pathname.endsWith("enquiries") ? "enquiries.json" : "applications.json";
-  const target = await ensureStore(which);
-  const raw = await fsp.readFile(target, "utf8");
-  sendJson(res, 200, { data: JSON.parse(raw) });
+async function readStore(file) {
+  const target = await ensureStore(file);
+  try {
+    const raw = await fsp.readFile(target, "utf8");
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+async function writeStore(file, list) {
+  const target = await ensureStore(file);
+  const tmp = `${target}.${process.pid}.tmp`;
+  await fsp.writeFile(tmp, JSON.stringify(list, null, 2) + "\n", "utf8");
+  await fsp.rename(tmp, target);
+}
+
+/* Public tracking: reference + the email or phone used on the application. */
+async function handleTrack(req, res, url) {
+  const ip = clientIp(req);
+  if (!rateLimit("track:" + ip, 40, 15 * 60 * 1000)) {
+    return sendJson(res, 429, { error: "Too many lookups. Please wait a few minutes." });
+  }
+
+  if (req.method === "GET") {
+    const reference = clean(url.searchParams.get("ref"), 40).toUpperCase();
+    const contact = clean(url.searchParams.get("contact"), 200).toLowerCase();
+    if (!reference || !contact) {
+      return sendJson(res, 400, { error: "Provide both a reference and the email or phone used to apply." });
+    }
+    const list = await readStore("applications.json");
+    const found = list.find((a) => {
+      if (String(a.reference || "").toUpperCase() !== reference) return false;
+      const email = String(a.email || "").toLowerCase();
+      const phone = String(a.phone || "").replace(/[^0-9]/g, "");
+      const given = contact.replace(/[^0-9]/g, "");
+      return email === contact || (given.length >= 6 && phone === given);
+    });
+    if (!found) return sendJson(res, 404, { error: "No application matched that reference and contact details." });
+    return sendJson(res, 200, { ok: true, application: publicView(found) });
+  }
+
+  return sendJson(res, 405, { error: "Method not allowed" });
+}
+
+/* Legacy/unknown statuses read as "received" so nothing 500s on old records. */
+function normalStatus(a) {
+  const s = String(a.status || "").toLowerCase();
+  return STAGE_KEYS.includes(s) ? s : "received";
+}
+
+/* Only ever expose client-safe fields — never ip_hash, user_agent or internal metadata. */
+function publicView(a) {
+  const status = normalStatus(a);
+  const stageIndex = STAGE_KEYS.indexOf(status);
+  return {
+    reference: a.reference,
+    name: a.name,
+    project: a.project,
+    track: a.track,
+    track_label: a.track_label || TRACK_LABELS[a.track] || a.track,
+    submitted_at: a.submitted_at,
+    status,
+    stage_index: stageIndex < 0 ? 0 : stageIndex,
+    stages: STAGES,
+    history: Array.isArray(a.history) ? a.history : [],
+    decision_note: a.decision_note || "",
+    updated_at: a.updated_at || a.submitted_at
+  };
+}
+
+/* Admin sees everything the applicant submitted, plus internal metadata. */
+function adminView(a) {
+  return { ...a, track_label: a.track_label || TRACK_LABELS[a.track] || a.track, status: normalStatus(a) };
+}
+
+async function handleAdminList(req, res, url) {
+  if (!requireAdmin(req, res)) return;
+  const which = url.pathname.includes("/enquiries") ? "enquiries.json" : "applications.json";
+  const list = await readStore(which);
+  const q = clean(url.searchParams.get("q"), 80).toLowerCase();
+  const status = clean(url.searchParams.get("status"), 40);
+  let filtered = list;
+  if (q) {
+    filtered = filtered.filter((row) =>
+      [row.reference, row.name, row.email, row.phone, row.project, row.country, row.organisation]
+        .filter(Boolean).join(" ").toLowerCase().includes(q));
+  }
+  if (status) filtered = filtered.filter((row) => (row.status || "") === status);
+  const counts = {};
+  for (const row of list) {
+    const key = normalStatus(row);
+    counts[key] = (counts[key] || 0) + 1;
+  }
+  filtered = filtered.slice().reverse();
+  sendJson(res, 200, {
+    ok: true,
+    total: list.length,
+    shown: filtered.length,
+    stages: STAGES,
+    counts,
+    data: filtered.map(adminView)
+  });
+}
+
+async function handleAdminUpdate(req, res, url) {
+  if (!requireAdmin(req, res)) return;
+  const reference = clean(url.searchParams.get("ref"), 40).toUpperCase();
+  if (!reference) return sendJson(res, 400, { error: "Missing ref" });
+
+  const payload = await readBody(req);
+  const list = await readStore("applications.json");
+  const idx = list.findIndex((a) => String(a.reference || "").toUpperCase() === reference);
+  if (idx === -1) return sendJson(res, 404, { error: "Application not found" });
+
+  const app = list[idx];
+  const nextStatus = clean(payload.status, 40).toLowerCase();
+  if (!STAGE_KEYS.includes(nextStatus)) {
+    return sendJson(res, 422, { error: "Unknown status", allowed: STAGE_KEYS });
+  }
+
+  // `note` is the sentence the applicant reads on /track. Sending "" clears it.
+  const hasNote = "note" in payload || "decision_note" in payload;
+  const note = cleanMultiline(hasNote ? (payload.note ?? payload.decision_note) : "", 1200);
+  app.status = nextStatus;
+  app.updated_at = new Date().toISOString();
+  if (hasNote) app.decision_note = note;
+  app.history = Array.isArray(app.history) ? app.history : [];
+  app.history.push({
+    status: nextStatus,
+    at: app.updated_at,
+    note: note || "",
+    by: clean(payload.by, 80) || "admin"
+  });
+
+  list[idx] = app;
+  await writeStore("applications.json", list);
+  return sendJson(res, 200, { ok: true, application: publicView(app) });
 }
 
 async function serveStatic(req, res, url) {
@@ -345,8 +511,13 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === "/api/applications" && req.method === "POST") return await handleApplication(req, res);
     if (url.pathname === "/api/enquiries" && req.method === "POST") return await handleEnquiry(req, res);
-    if (url.pathname === "/api/applications" && req.method === "GET") return await handleAdmin(req, res, url);
-    if (url.pathname === "/api/enquiries" && req.method === "GET") return await handleAdmin(req, res, url);
+    if (url.pathname === "/api/track" && req.method === "GET") return await handleTrack(req, res, url);
+    if (url.pathname === "/api/admin/applications" && req.method === "GET") return await handleAdminList(req, res, url);
+    if (url.pathname === "/api/admin/enquiries" && req.method === "GET") return await handleAdminList(req, res, url);
+    if (url.pathname === "/api/admin/status" && req.method === "POST") return await handleAdminUpdate(req, res, url);
+    // Back-compat: the old admin list endpoint
+    if (url.pathname === "/api/applications" && req.method === "GET") return await handleAdminList(req, res, url);
+    if (url.pathname === "/api/enquiries" && req.method === "GET") return await handleAdminList(req, res, url);
 
     if (url.pathname.startsWith("/api/")) {
       return sendJson(res, 404, { error: "Unknown endpoint" });

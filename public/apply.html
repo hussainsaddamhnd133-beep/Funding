@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Inter:wght@300..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/styles.css?v=4">
+<link rel="stylesheet" href="/assets/css/styles.css?v=6">
 <noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
 </head>
 <body>
@@ -130,8 +130,10 @@
                 <span class="field__error" data-error-for="email"></span>
               </div>
               <div class="field">
-                <label for="f-phone">Phone / WhatsApp <span class="body-sm" style="display:inline;color:var(--muted-2)">(optional)</span></label>
-                <input id="f-phone" name="phone" type="tel" autocomplete="tel">
+                <label for="f-phone">Phone / WhatsApp <span class="req">*</span></label>
+                <input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="+254 700 000 000">
+                <span class="field__hint">Used for interview scheduling and to look up your application status.</span>
+                <span class="field__error" data-error-for="phone"></span>
               </div>
               <div class="field">
                 <label for="f-country">Country of operation <span class="req">*</span></label>
@@ -267,9 +269,10 @@
           <p>A confirmation has been recorded and the review team will pick this up at the next screening. Save your reference:</p>
           <div class="ref-chip"><span aria-hidden="true">REF</span> <strong data-reference>AVN-000000</strong></div>
           <p class="body-sm">What happens next: a screening call within 10 working days if the application moves forward, and a written decision either way within 16–24 weeks. Questions? <a href="mailto:programs@avenore.fund" style="text-decoration:underline;text-underline-offset:3px">programs@avenore.fund</a></p>
+          <p class="body-sm" style="margin-top:.9rem">You can follow this application at any time with your reference and the email or phone number you used.</p>
           <div style="display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap;margin-top:1.6rem">
-            <a class="btn btn--primary" href="/portfolio">See the portfolio</a>
-            <a class="btn btn--ghost" href="/fellowship">Explore the fellowship</a>
+            <a class="btn btn--primary" href="/track">Track this application</a>
+            <a class="btn btn--ghost" href="/portfolio">See the portfolio</a>
           </div>
         </div>
       </div>
@@ -299,6 +302,10 @@
           <h3 style="margin-bottom:.4rem">Not sure which track?</h3>
           <p class="body-sm" style="margin-bottom:.8rem;color:#5c4a11">Apply to the closest one. Re-routing an application is normal and does not count against you.</p>
           <a class="link-arrow" href="/programs" style="font-size:.82rem;color:#4f400e">Compare tracks</a>
+          <hr style="border:0;border-top:1px solid rgba(13,13,13,.12);margin:1rem 0">
+          <h3 style="margin-bottom:.4rem">Already applied?</h3>
+          <p class="body-sm" style="margin-bottom:.8rem;color:#5c4a11">Check how far your application has moved — screening, review, interview, panel, and the final decision.</p>
+          <a class="link-arrow" href="/track" style="font-size:.82rem;color:#4f400e">Track your application</a>
         </div>
       </aside>
 

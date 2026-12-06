@@ -85,6 +85,7 @@
           track: [function (v) { return !!v; }, "Choose a funding track."],
           name: [function (v) { return v.length >= 2; }, "Please enter your full name."],
           email: [function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }, "Enter a valid email address."],
+          phone: [function (v) { return /^[+]?[0-9][0-9\s().-]{6,}$/.test(v); }, "A phone number is required so we can reach you."],
           country: [function (v) { return v.length >= 2; }, "Tell us where you operate."],
           role: [function (v) { return v.length >= 2; }, "Tell us your role in the work."]
         }
@@ -175,7 +176,7 @@
       ["Track", trackLabels[(form.querySelector('input[name="track"]:checked') || {}).value] || "—"],
       ["Applicant", valueOf("name")],
       ["Email", valueOf("email")],
-      ["Phone", valueOf("phone") || "—"],
+      ["Phone", valueOf("phone")],
       ["Country", valueOf("country")],
       ["Organisation", valueOf("organisation") || "—"],
       ["Role", valueOf("role")],
