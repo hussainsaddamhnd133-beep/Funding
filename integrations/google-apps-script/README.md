@@ -15,6 +15,10 @@
 > Also: `ADMIN_TOKEN` only gates the admin panel. It does **not** decide where the
 > data goes. Nobody can read or change the Sheet without access to that Google
 > account.
+>
+> **Confirming which account you are in:** open <https://myaccount.google.com> in
+> the same browser. The email shown there is the account that will own the Sheet.
+> The Apps Script page does not display it, so check it once before you deploy.
 
 The site stays static (Vercel, Netlify, GitHub Pages, or even a plain folder). Applications are written to a Google Sheet in your Drive by Google Apps Script. No server to rent, no server to patch.
 
@@ -122,6 +126,19 @@ If you are editing on GitHub in the browser: open the file → pencil icon (**Ed
 Then deploy the static site (`docs/`). Nothing else changes — the apply form, `/track` and `/admin` all work.
 
 ## 5. Verify
+
+**Which account owns the data?** Open this URL in the browser, logged in as the
+account you deployed from:
+
+```
+<your /exec URL>?path=health
+```
+
+If it answers `{"ok":true,"service":"avenore.fund (apps script)"}` the deployment is
+alive — but it still does not say *whose* Drive. For that, check the Sheet:
+go to <https://drive.google.com> with the *same* browser profile, search for
+**Avenore Fund — Applications**. If it is there, that is the account receiving
+applications; the file's owner is shown in **File → Share**.
 
 On the deployed site:
 
