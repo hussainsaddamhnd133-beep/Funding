@@ -1,0 +1,22 @@
+# Avenore Fund — systemd unit.
+# Copy to /etc/systemd/system/avenore.service, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now avenore
+[Unit]
+Description=Avenore Fund
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/var/www/avenore
+EnvironmentFile=-/etc/avenore.env
+ExecStart=/usr/bin/node /var/www/avenore/server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/www/avenore/data
+
+[Install]
+WantedBy=multi-user.target

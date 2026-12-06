@@ -1,0 +1,28 @@
+# Render blueprint — https://render.com
+# A persistent disk is what keeps applications across deploys. Without it the
+# container's filesystem is reset on every deploy and applications are lost.
+services:
+  - type: web
+    name: avenore-fund
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: ADMIN_TOKEN
+        generateValue: true      # Render creates a strong secret; copy it from the dashboard
+      - key: IP_SALT
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"               # Render terminates TLS in front of the app
+      - key: DATA_DIR
+        value: /var/data
+      - key: NODE_ENV
+        value: production
+    disk:
+      name: avenore-data
+      mountPath: /var/data
+      sizeGB: 1

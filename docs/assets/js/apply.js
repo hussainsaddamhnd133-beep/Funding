@@ -5,6 +5,28 @@
   var root = document.querySelector("[data-apply-root]");
   if (!root) return;
 
+  /* Works with either backend: same-origin /api on a real server, or a Google
+     Apps Script URL when API_BASE is set in config.js. */
+  function apiFetch(path, options) {
+    var cfg = window.AVENORE_CONFIG || {};
+    var base = (cfg.API_BASE || "").replace(/\/+$/, "");
+    if (!base) return fetch(path, options);
+
+    /* Apps Script: POST the path inside the body, send text/plain so the
+       browser skips the CORS preflight, and allow a "simple" redirect — the
+       /exec URL redirects to script.googleusercontent.com after running. */
+    var payload = {};
+    try { payload = JSON.parse((options && options.body) || "{}"); } catch (e) {}
+    payload.path = path.replace(/^\/api\//, "");
+    return fetch(base, {
+      method: "POST",
+      mode: "cors",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+  }
+
   var form = root.querySelector("[data-apply-form]");
   var steps = Array.prototype.slice.call(root.querySelectorAll(".form-step"));
   var progress = Array.prototype.slice.call(root.querySelectorAll("[data-progress]"));
@@ -85,6 +107,7 @@
           track: [function (v) { return !!v; }, "Choose a funding track."],
           name: [function (v) { return v.length >= 2; }, "Please enter your full name."],
           email: [function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }, "Enter a valid email address."],
+          phone: [function (v) { return /^[+]?[0-9][0-9\s().-]{6,}$/.test(v); }, "A phone number is required so we can reach you."],
           country: [function (v) { return v.length >= 2; }, "Tell us where you operate."],
           role: [function (v) { return v.length >= 2; }, "Tell us your role in the work."]
         }
@@ -175,7 +198,7 @@
       ["Track", trackLabels[(form.querySelector('input[name="track"]:checked') || {}).value] || "—"],
       ["Applicant", valueOf("name")],
       ["Email", valueOf("email")],
-      ["Phone", valueOf("phone") || "—"],
+      ["Phone", valueOf("phone")],
       ["Country", valueOf("country")],
       ["Organisation", valueOf("organisation") || "—"],
       ["Role", valueOf("role")],
@@ -281,7 +304,7 @@
     var original = submitBtn.innerHTML;
     submitBtn.textContent = "Submitting…";
 
-    fetch("/api/applications", {
+    apiFetch("/api/applications", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)

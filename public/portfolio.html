@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portfolio — Avenore Fund</title>
-<meta name="description" content="Seventy-four ventures funded across health, education, energy, water and livelihoods in 18 countries. Meet a selection of the Avenore portfolio.">
+<meta name="description" content="Seventy-eight ventures funded across health, education, energy, water and livelihoods in 18 countries. Meet a selection of the Avenore portfolio.">
 <meta name="theme-color" content="#0D0D0D">
 <link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Inter:wght@300..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/styles.css?v=4">
+<link rel="stylesheet" href="/assets/css/styles.css?v=6">
 <noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
 </head>
 <body>
@@ -64,7 +64,7 @@
         </div>
         <aside class="page-hero__side">
           <dl>
-            <div><dt>Portfolio</dt><dd>74 ventures</dd></div>
+            <div><dt>Portfolio</dt><dd>78 ventures</dd></div>
             <div><dt>Countries</dt><dd>18</dd></div>
             <div><dt>Capital committed</dt><dd>US$61M</dd></div>
             <div><dt>First funded</dt><dd>2021</dd></div>
@@ -115,7 +115,7 @@
       <div class="flex-between mb-2 reveal">
         <div>
           <p class="eyebrow">Selected ventures</p>
-          <h2 class="h2">Seventy-four bets.<br>A few <em>receipts</em>.</h2>
+          <h2 class="h2">Seventy-eight bets.<br>A few <em>receipts</em>.</h2>
         </div>
       </div>
 
@@ -131,10 +131,14 @@
         <button class="chip" data-filter="deeptech" aria-pressed="false">Deep Tech</button>
         <button class="chip" data-filter="ai" aria-pressed="false">AI</button>
         <button class="chip" data-filter="manufacturing" aria-pressed="false">Manufacturing</button>
+        <button class="chip" data-filter="metalwork" aria-pressed="false">Metalwork</button>
+        <button class="chip" data-filter="building" aria-pressed="false">Building materials</button>
+        <button class="chip" data-filter="textiles" aria-pressed="false">Textiles</button>
+        <button class="chip" data-filter="woodwork" aria-pressed="false">Woodwork</button>
         <button class="chip" data-filter="agriculture" aria-pressed="false">Agriculture</button>
         <button class="chip" data-filter="foundations" aria-pressed="false">Foundations</button>
         <button class="chip" data-filter="machinery" aria-pressed="false">Machinery</button>
-        <span class="filter-count" data-filter-count aria-live="polite">19 ventures</span>
+        <span class="filter-count" data-filter-count aria-live="polite">23 ventures</span>
       </div>
 
       <div class="portfolio-grid">
@@ -287,13 +291,53 @@
           </div>
         </article>
 
-        <article class="p-card reveal" data-delay="2" data-sector="manufacturing">
-          <div class="p-card__media"><img src="/assets/img/logistics.jpg?v=6" alt="A boy at his desk in a classroom, looking toward the camera" width="1600" height="1200" loading="lazy"><span class="p-card__tag">Manufacturing</span></div>
+        <article class="p-card reveal" data-delay="2" data-sector="manufacturing coldchain">
+          <div class="p-card__media"><img src="/assets/img/mfg-coldchain.jpg?v=7" alt="Crates of produce stacked in a cold-storage room, ready for shipping" width="1600" height="1200" loading="lazy"><span class="p-card__tag">Manufacturing</span></div>
           <div class="p-card__body">
             <span class="mono" style="color:var(--accent)">Proof &middot; 2022 &middot; Kenya</span>
             <h3 class="p-card__name">Forgeworks</h3>
             <p class="p-card__desc">Flat-pack cold rooms manufactured locally and leased to produce aggregators.</p>
             <div class="p-card__foot"><span class="p-card__metric">Unit cost down 34%</span><span class="p-card__stage">$450k</span></div>
+          </div>
+        </article>
+
+        <article class="p-card reveal" data-delay="1" data-sector="manufacturing metalwork">
+          <div class="p-card__media"><img src="/assets/img/mfg-metal.jpg?v=7" alt="A metalworker welding a join in a fabrication workshop" width="1600" height="1200" loading="lazy"><span class="p-card__tag">Metalwork</span></div>
+          <div class="p-card__body">
+            <span class="mono" style="color:var(--accent)">Discovery &middot; 2021 &middot; Nigeria</span>
+            <h3 class="p-card__name">Anvil Street</h3>
+            <p class="p-card__desc">Shared fabrication bays that let motorcycle and pump repairers cut and weld parts locally instead of importing them.</p>
+            <div class="p-card__foot"><span class="p-card__metric">Parts lead time 9 weeks &rarr; 4 days</span><span class="p-card__stage">$85k</span></div>
+          </div>
+        </article>
+
+        <article class="p-card reveal" data-delay="2" data-sector="manufacturing building">
+          <div class="p-card__media"><img src="/assets/img/mfg-building.jpg?v=7" alt="A builder stacking interlocking bricks on a construction site" width="1600" height="1200" loading="lazy"><span class="p-card__tag">Building materials</span></div>
+          <div class="p-card__body">
+            <span class="mono" style="color:var(--accent)">Proof &middot; 2023 &middot; Rwanda</span>
+            <h3 class="p-card__name">Laterite Works</h3>
+            <p class="p-card__desc">Interlocking compressed-earth blocks pressed from local laterite, cutting cement content and wall cost for rural classrooms.</p>
+            <div class="p-card__foot"><span class="p-card__metric">42% less cement per wall</span><span class="p-card__stage">$310k</span></div>
+          </div>
+        </article>
+
+        <article class="p-card reveal" data-delay="1" data-sector="manufacturing textiles">
+          <div class="p-card__media"><img src="/assets/img/mfg-textiles.jpg?v=7" alt="A seamstress working at a sewing machine on a garment production line" width="1600" height="1200" loading="lazy"><span class="p-card__tag">Textiles</span></div>
+          <div class="p-card__body">
+            <span class="mono" style="color:var(--accent)">Discovery &middot; 2022 &middot; Bangladesh</span>
+            <h3 class="p-card__name">Second Stitch</h3>
+            <p class="p-card__desc">Small-batch cut-and-sew units that take surplus fabric from large factories and pay machinists a published piece rate.</p>
+            <div class="p-card__foot"><span class="p-card__metric">Wage transparency for 1,400 machinists</span><span class="p-card__stage">$120k</span></div>
+          </div>
+        </article>
+
+        <article class="p-card reveal" data-delay="2" data-sector="manufacturing woodwork">
+          <div class="p-card__media"><img src="/assets/img/mfg-woodwork.jpg?v=7" alt="A carpenter shaping a piece of wood at a workbench" width="1600" height="1200" loading="lazy"><span class="p-card__tag">Woodwork</span></div>
+          <div class="p-card__body">
+            <span class="mono" style="color:var(--accent)">Scale &middot; 2023 &middot; Vietnam</span>
+            <h3 class="p-card__name">Grainline Joinery</h3>
+            <p class="p-card__desc">Flat-pack school and clinic furniture cut from plantation timber, assembled on site with hand tools and no metal fixings.</p>
+            <div class="p-card__foot"><span class="p-card__metric">3,100 classrooms furnished</span><span class="p-card__stage">$1.6M</span></div>
           </div>
         </article>
 
@@ -335,7 +379,7 @@
   <section class="section section--dark section--tight">
     <div class="wrap">
       <div class="stats">
-        <div class="stat"><div class="stat__value"><span data-count="74">74</span></div><div class="stat__label">Ventures funded</div></div>
+        <div class="stat"><div class="stat__value"><span data-count="78">78</span></div><div class="stat__label">Ventures funded</div></div>
         <div class="stat"><div class="stat__value"><span data-count="18">18</span></div><div class="stat__label">Countries</div></div>
         <div class="stat"><div class="stat__value"><span data-count="63" data-suffix="%">63%</span></div><div class="stat__label">Founders based in the country of implementation</div></div>
         <div class="stat"><div class="stat__value"><span data-count="4.7" data-decimals="1" data-suffix="×">4.7×</span></div><div class="stat__label">Follow-on capital raised per $1 of Avenore funding</div></div>
@@ -416,6 +460,7 @@
   </div>
 </footer>
 
+<script src="/assets/js/config.js?v=1" defer></script>
 <script src="/assets/js/main.js?v=4" defer></script>
 </body>
 </html>

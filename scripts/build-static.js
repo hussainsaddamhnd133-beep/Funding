@@ -14,10 +14,10 @@ const out = path.join(root, "docs");
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(src, out, { recursive: true });
 
-const pages = ["index", "programs", "portfolio", "fellowship", "funders", "about", "apply", "credits", "404"];
-const routes = ["programs", "portfolio", "fellowship", "funders", "about", "apply", "credits"];
+const pages = ["index", "programs", "portfolio", "fellowship", "funders", "about", "apply", "credits", "track", "404"];
+const routes = ["programs", "portfolio", "fellowship", "funders", "about", "apply", "credits", "track"];
 
-const banner = `<div style="background:var(--highlight);color:var(--ink);text-align:center;padding:.55rem 1rem;font:500 .78rem/1.45 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">Static preview &middot; the application and enquiry APIs run only on the production server. Write to <a href="mailto:hello@avenore.fund" style="text-decoration:underline">hello@avenore.fund</a>.</div>`;
+const banner = `<div style="background:var(--highlight);color:var(--ink);text-align:center;padding:.55rem 1rem;font:500 .78rem/1.45 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">Static preview &middot; applications, enquiries and live status tracking run only on the production server. Write to <a href="mailto:hello@avenore.fund" style="text-decoration:underline">hello@avenore.fund</a>.</div>`;
 
 for (const name of pages) {
   const file = path.join(out, `${name}.html`);
@@ -28,7 +28,7 @@ for (const name of pages) {
   html = html.replace(/(src|href)="\/favicon\.svg/g, '$1="favicon.svg');
 
   // clean routes -> .html files
-  html = html.replace(/href="\/(programs|portfolio|fellowship|funders|about|apply|credits)([^"]*)"/g, 'href="$1.html$2"');
+  html = html.replace(/href="\/(programs|portfolio|fellowship|funders|about|apply|credits|track)([^"]*)"/g, 'href="$1.html$2"');
   html = html.replace(/href="\/"/g, 'href="index.html"');
 
   // previews should never compete with the real domain in search
@@ -36,12 +36,18 @@ for (const name of pages) {
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex, nofollow">');
 
   // be explicit that forms are not wired on a static host
-  if (name === "apply" || name === "funders") {
+  if (name === "apply" || name === "funders" || name === "track") {
     html = html.replace('<a class="skip-link" href="#main">Skip to content</a>',
       `<a class="skip-link" href="#main">Skip to content</a>\n${banner}`);
   }
 
   fs.writeFileSync(file, html);
+}
+
+// The admin panel is not part of the static preview: it needs the API and a token.
+// Track the config file so a deployment pointed at Apps Script ships with it.
+for (const f of ["admin.html", "assets/js/admin.js"]) {
+  fs.rmSync(path.join(out, f), { force: true });
 }
 
 fs.writeFileSync(path.join(out, ".nojekyll"), "");

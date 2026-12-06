@@ -1,0 +1,187 @@
+# No VPS: applications straight into a Google Sheet
+
+> **Read this first — which Google account owns the data.**
+>
+> The spreadsheet is created by **whichever Google account runs the Apps Script
+> deployment** (the "Execute as: Me" account). It is *not* chosen in `config.js`,
+> and it has nothing to do with any Drive account connected to a chat tool.
+>
+> So decide now which inbox should own applications: e.g. `businessnesta24@gmail.com`.
+> Log into **that** account in the browser, create the Apps Script project there,
+> and deploy it from there. If you deploy from a personal account by mistake, the
+> applications land in the personal Drive and the fix is to redeploy from the
+> right account — `ADMIN_TOKEN` and the site config can stay the same.
+>
+> Also: `ADMIN_TOKEN` only gates the admin panel. It does **not** decide where the
+> data goes. Nobody can read or change the Sheet without access to that Google
+> account.
+>
+> **Confirming which account you are in:** open <https://myaccount.google.com> in
+> the same browser. The email shown there is the account that will own the Sheet.
+> The Apps Script page does not display it, so check it once before you deploy.
+
+The site stays static (Vercel, Netlify, GitHub Pages, or even a plain folder). Applications are written to a Google Sheet in your Drive by Google Apps Script. No server to rent, no server to patch.
+
+**What you lose:** the `/admin` panel's cookie login (it falls back to a token field), the CSV/backup buttons (the Sheet *is* the export — File → Download → CSV), and the server-side rate limiting. Google's own quotas apply instead.
+
+**What you keep:** sequential references (`AVN-2026-0001`, `0002`, … one per application), everything the applicant typed, and a `/track` page that reads live status from the Sheet.
+
+---
+
+## 1. Create the script
+
+1. Go to <https://script.google.com> → **New project**.
+2. Delete the sample code, paste the contents of `Code.gs` from this folder.
+3. Rename the project to `Avenore Fund`.
+
+## 2. Set the admin token
+
+You are on the right screen (*Project Settings → Script properties*). **Leave the top `GCP project: Default` and the *Change project* button alone** — this app does not need a Google Cloud project.
+
+Fill in **one** row:
+
+| Property | Value |
+|---|---|
+| `ADMIN_TOKEN` | your own long password, 32+ random characters |
+
+Then click **Save script properties** (the blue button). That is all.
+
+**Generating the value:**
+
+```bash
+# macOS / Linux
+openssl rand -hex 32
+# Windows PowerShell
+-join ((48..57) + (97..102) | Get-Random -Count 64 | % {[char]$_})
+```
+
+Or simply type a long passphrase with no spaces, e.g. `avenore-admin-9f3Kp2Lq7Rt5Xz`. Rules that matter:
+
+- **No spaces.** Script properties keep them, but shells and copy-paste do not — avoid the trouble.
+- **Avoid `=`, `&` and `+`** if you will ever put it in a URL. Hex is safest.
+- **Same value** goes into the `/admin` panel on the site later. Store it in your password manager now — Google will not show it to you again in a readable way.
+
+Do **not** put the admin token in the public `config.js`. It is typed into `/admin` at run time, never shipped with the site.
+
+**Optional:** a second row, `SHEET_ID`, only if you want to use an existing spreadsheet. Get the id from the Sheet URL:
+
+```
+https://docs.google.com/spreadsheets/d/1AbCdEf...THIS_PART.../edit
+```
+
+Leave it out and the script creates a spreadsheet called *Avenore Fund — Applications* in your Drive the first time someone applies.
+
+**What the two values look like when filled in:**
+
+| Property | Value |
+|---|---|
+| `ADMIN_TOKEN` | `9f3ac41d2b8e70c5a6d84f1e3b92c077a8e5d6f4b1c2903e7d5a8f6b4c2e190a` |
+| `SHEET_ID` *(optional)* | `1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789` |
+
+## 3. Deploy
+
+**Deploy → New deployment → gear icon → Web app**
+
+| Field | Value |
+|---|---|
+| Description | `avenore api` |
+| Execute as | **Me** |
+| Who has access | **Anyone** |
+
+Click **Deploy**, approve the permissions prompt (it asks to read and write your spreadsheets), and copy the **Web app URL** — it looks like:
+
+```
+https://script.google.com/macros/s/AKfycb.../exec
+```
+
+That URL is your API. `GET <url>?path=health` should return `{"ok":true,...}`.
+
+## 4. Point the site at it
+
+The file is **`public/assets/js/config.js`** — in the repository that is
+`public/` → `assets/` → `js/` → `config.js`. It is a plain text file; open it in any editor.
+
+Change **one line** near the bottom — paste your `/exec` URL between the quotes:
+
+```js
+  API_BASE: "",
+```
+```js
+  API_BASE: "https://script.google.com/macros/s/AKfycb.../exec",
+```
+
+A deployment already pointed at a script looks like this, and only that line changed:
+
+```js
+window.AVENORE_CONFIG = {
+  API_BASE: "https://script.google.com/macros/s/AKfycby.../exec",
+  ADMIN_MODE: "cookie"   // switched to "token" automatically
+};
+```
+
+`ADMIN_MODE` does not need touching: the file detects that `API_BASE` is set and switches the admin page to token mode by itself. Leave everything else alone.
+
+If you are editing on GitHub in the browser: open the file → pencil icon (**Edit**) → paste → **Commit changes**.
+
+Then deploy the static site (`docs/`). Nothing else changes — the apply form, `/track` and `/admin` all work.
+
+## 5. Verify
+
+**Which account owns the data?** Open this URL in the browser, logged in as the
+account you deployed from:
+
+```
+<your /exec URL>?path=health
+```
+
+If it answers `{"ok":true,"service":"avenore.fund (apps script)"}` the deployment is
+alive — but it still does not say *whose* Drive. For that, check the Sheet:
+go to <https://drive.google.com> with the *same* browser profile, search for
+**Avenore Fund — Applications**. If it is there, that is the account receiving
+applications; the file's owner is shown in **File → Share**.
+
+On the deployed site:
+
+1. Submit a test application → you get a reference like `AVN-2026-0001`.
+2. Open the spreadsheet in Drive → the row is there, with the phone number.
+3. Open `/track`, enter the reference and the email you used → the stage ladder shows.
+4. Open `/admin`, paste the same `ADMIN_TOKEN` → the application is listed.
+5. Change its status to `approved`, then look at `/track` again.
+
+From the command line:
+
+```bash
+# Apps Script backend: check the site, then the script itself
+node scripts/check-deploy.js https://your-site.example.com \
+  --api https://script.google.com/macros/s/AKfycb.../exec \
+  --token <your ADMIN_TOKEN>
+```
+
+Expected output includes `API is running — avenore.fund (apps script)` and `Admin API — token accepted — N application(s) in the sheet`.
+
+## How references are generated
+
+`nextReference_()` reads the sheet, finds the highest `AVN-<year>-NNNN` already used, and adds one. `LockService` serialises concurrent submissions, so two applicants at the same moment cannot receive the same number.
+
+Deleting a test row does **not** cause a duplicate later — the sequence follows the highest existing number.
+
+## Updating the script
+
+Edit `Code.gs` in the Apps Script editor (or paste a new version), then **Deploy → Manage deployments → edit → Version: New version → Deploy**. The URL stays the same.
+
+## Limits worth knowing
+
+| Limit | Value |
+|---|---|
+| Script runtime per request | 6 minutes (a single application takes well under a second) |
+| Cell limit per spreadsheet | 10 million — roughly 350,000 applications at this column count |
+| Emails sent per day (if you add notifications) | 100 |
+| Concurrent executions | 30 |
+
+The Sheet is a normal Drive file: it can be shared, downloaded as CSV/Excel, and versioned by Drive. Back it up the same way you would any document — Drive → **File → Make a copy** before bulk edits.
+
+## Security notes
+
+- `Who has access: Anyone` is required for the public form to work. The script itself decides what each request may do: `apply` and `track` are open, `admin` and `status` require `ADMIN_TOKEN`.
+- The token travels in the request body/query, so treat the deployed URL + token as secrets. Rotate the token in Script properties if it leaks; nothing else needs redeploying.
+- Applicants can only read their own record: `/track` requires the reference **and** the email or phone used on the application.
