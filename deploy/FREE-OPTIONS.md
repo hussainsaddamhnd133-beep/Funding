@@ -64,6 +64,30 @@ crontab -e
 
 Then copy `/root/avenore-backups` off the server weekly (hPanel / `scp` / your own machine). A backup on the same disk is not a backup.
 
+## "Can I host this without a VPS at all?"
+
+Strictly: **no.** The app is a Node process that writes files to disk, and no serverless or
+shared-static platform gives you that for free. Anything that claims to will lose your
+applications on the next deploy.
+
+But the closest thing to "no server to manage" is still cheap and easy:
+
+| What you want | Do this | Effort |
+|---|---|---|
+| No SSH, no server admin | **Render Starter ($7/mo) + 1 GB disk** | Click a few buttons; `render.yaml` in this repo already describes it |
+| No monthly bill | **Oracle Always Free** (see above) | ~20 minutes once, then it behaves like a normal VPS |
+| Already have cPanel/shared hosting with Node support | Hostinger Web App, entry file `server.js` | Upload or connect GitHub, set `DATA_DIR`, done |
+| Just want to show the site to someone | static build (`docs/`) on Vercel/Netlify | Free, but the apply form and `/admin` do not work |
+
+Whatever you pick, verify it in one command — no SSH needed:
+
+```bash
+node scripts/check-deploy.js https://your-domain.com --token <ADMIN_TOKEN>
+```
+
+It checks the site, `/api/health`, the apply and tracking pages, HTTPS, the admin API and —
+the one that matters — whether the data directory is actually writable and permanent.
+
 ## When to stop being free
 
 Move to a paid VPS (~$5–8/month) once any of these is true:

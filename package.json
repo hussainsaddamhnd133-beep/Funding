@@ -10,7 +10,8 @@
     "applications": "node scripts/list-applications.js",
     "backup": "node scripts/backup.js backup",
     "export:csv": "node scripts/backup.js export",
-    "data:list": "node scripts/backup.js list"
+    "data:list": "node scripts/backup.js list",
+    "check": "node scripts/check-deploy.js"
   },
   "engines": {
     "node": ">=18"
