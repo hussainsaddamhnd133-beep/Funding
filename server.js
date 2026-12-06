@@ -23,6 +23,19 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "";
 const MAX_BODY = 96 * 1024;
 
+/* Admin sessions: an HttpOnly cookie signed with HMAC-SHA256.
+   The secret is derived from ADMIN_TOKEN, so rotating the token signs everyone out. */
+const ADMIN_COOKIE = "avn_admin";
+const ADMIN_HEADER = "x-requested-with";
+const ADMIN_HEADER_VALUE = "avenore-admin";
+const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
+const loginFailures = new Map(); // ip -> [timestamps of failed logins]
+const ADMIN_SESSION_SECRET =
+  process.env.ADMIN_SESSION_SECRET ||
+  crypto.createHash("sha256")
+    .update(`avenore-admin-session:${ADMIN_TOKEN || "disabled"}:${process.env.IP_SALT || "avenore"}`)
+    .digest();
+
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -57,10 +70,21 @@ function clientIp(req) {
   return req.socket.remoteAddress || "unknown";
 }
 
-function securityHeaders(res) {
+function isHttps(req) {
+  if (process.env.ADMIN_COOKIE_SECURE === "1") return true;
+  const proto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
+  return proto === "https" || Boolean(req.socket && req.socket.encrypted);
+}
+
+function securityHeaders(req, res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+  if (isHttps(req)) {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
   res.setHeader(
     "Content-Security-Policy",
     [
@@ -71,7 +95,9 @@ function securityHeaders(res) {
       "script-src 'self'",
       "connect-src 'self'",
       "base-uri 'self'",
-      "form-action 'self'"
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+      "object-src 'none'"
     ].join("; ")
   );
 }
@@ -283,17 +309,186 @@ async function handleEnquiry(req, res) {
   return sendJson(res, 201, { ok: true, reference: saved.reference });
 }
 
-function requireAdmin(req, res) {
-  if (!ADMIN_TOKEN) {
-    sendJson(res, 503, { error: "Admin API is disabled. Set ADMIN_TOKEN to enable it." });
+/* ---------- Admin session handling ---------- */
+
+function parseCookies(header) {
+  const out = {};
+  String(header || "").split(";").forEach((part) => {
+    const i = part.indexOf("=");
+    if (i < 0) return;
+    const k = part.slice(0, i).trim();
+    if (k) out[k] = decodeURIComponent(part.slice(i + 1).trim());
+  });
+  return out;
+}
+
+function signSession(payload) {
+  return crypto.createHmac("sha256", ADMIN_SESSION_SECRET).update(payload).digest("base64url");
+}
+
+/* Value the cookie carries: <issued-at>.<hmac> */
+function issueSession() {
+  const issued = Date.now().toString(36);
+  return `${issued}.${signSession(issued)}`;
+}
+
+/* Stateless sessions survive a restart, so logout revokes the exact cookie
+   value until the session would have expired anyway. */
+const revokedSessions = new Map(); // cookie value -> expiry timestamp
+
+function revokeSession(value) {
+  const age = sessionAgeMs(value);
+  if (age === null) return;
+  revokedSessions.set(value, Date.now() + (SESSION_TTL_MS - age));
+  if (revokedSessions.size > 5000) {
+    const now = Date.now();
+    for (const [k, exp] of revokedSessions) if (exp <= now) revokedSessions.delete(k);
+  }
+}
+
+function sessionAgeMs(value) {
+  const [issued, sig] = String(value || "").split(".");
+  if (!issued || !sig) return null;
+  const expected = signSession(issued);
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  const ms = Date.now() - parseInt(issued, 36);
+  if (!Number.isFinite(ms) || ms < 0 || ms > SESSION_TTL_MS) return null;
+  return ms;
+}
+
+function sessionCookie(req, value, maxAgeSeconds) {
+  const parts = [
+    `${ADMIN_COOKIE}=${value}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Strict",
+    `Max-Age=${maxAgeSeconds}`
+  ];
+  if (isHttps(req)) parts.push("Secure");
+  return parts.join("; ");
+}
+
+function timingSafeEqualString(a, b) {
+  const bufA = Buffer.from(String(a));
+  const bufB = Buffer.from(String(b));
+  if (bufA.length !== bufB.length) {
+    // Still burn a comparison so a wrong-length guess costs the same.
+    crypto.timingSafeEqual(bufA, bufA);
     return false;
   }
-  const auth = req.headers.authorization || "";
-  if (auth !== `Bearer ${ADMIN_TOKEN}`) {
-    sendJson(res, 401, { error: "Unauthorised" });
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+/* Same-origin check for state-changing admin calls (defence in depth on top of SameSite=Strict). */
+function sameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true; // non-browser client, e.g. curl with a bearer token
+  let host;
+  try {
+    host = new URL(origin).host;
+  } catch {
     return false;
+  }
+  return host === req.headers.host;
+}
+
+function requireAdmin(req, res, options) {
+  const opts = options || {};
+  if (!ADMIN_TOKEN) {
+    sendJson(res, 503, { error: "Admin is disabled. Set ADMIN_TOKEN on the server." });
+    return false;
+  }
+
+  // Scripts and the command line may keep using a bearer token.
+  const auth = String(req.headers.authorization || "");
+  if (auth.startsWith("Bearer ")) {
+    if (opts.mutating && !sameOrigin(req)) {
+      sendJson(res, 403, { error: "Cross-origin request blocked" });
+      return false;
+    }
+    if (!timingSafeEqualString(auth.slice(7), ADMIN_TOKEN)) {
+      sendJson(res, 401, { error: "Unauthorised" });
+      return false;
+    }
+    return true;
+  }
+
+  // Browsers use the signed, HttpOnly session cookie.
+  const cookies = parseCookies(req.headers.cookie);
+  const sessionValue = cookies[ADMIN_COOKIE];
+  if (sessionAgeMs(sessionValue) === null || revokedSessions.has(sessionValue)) {
+    sendJson(res, 401, { error: "Not signed in" });
+    return false;
+  }
+
+  if (opts.mutating) {
+    if (!sameOrigin(req)) {
+      sendJson(res, 403, { error: "Cross-origin request blocked" });
+      return false;
+    }
+    if (req.headers[ADMIN_HEADER] !== ADMIN_HEADER_VALUE) {
+      sendJson(res, 403, { error: "Missing request header" });
+      return false;
+    }
   }
   return true;
+}
+
+/* Brute-force guard: 8 wrong tokens per IP per 15 minutes, then a lockout window. */
+function loginBlocked(ip) {
+  const now = Date.now();
+  const hits = (loginFailures.get(ip) || []).filter((t) => now - t < 15 * 60 * 1000);
+  loginFailures.set(ip, hits);
+  return hits.length >= 8;
+}
+
+function recordLoginFailure(ip) {
+  const hits = loginFailures.get(ip) || [];
+  hits.push(Date.now());
+  loginFailures.set(ip, hits);
+}
+
+async function handleAdminLogin(req, res) {
+  if (!ADMIN_TOKEN) {
+    return sendJson(res, 503, { error: "Admin is disabled. Set ADMIN_TOKEN on the server." });
+  }
+  const ip = clientIp(req);
+  if (loginBlocked(ip)) {
+    return sendJson(res, 429, { error: "Too many attempts. Try again in 15 minutes." });
+  }
+
+  const payload = await readBody(req);
+  if (!timingSafeEqualString(payload.token, ADMIN_TOKEN)) {
+    recordLoginFailure(ip);
+    // Deliberately vague: never confirm whether the token exists.
+    return sendJson(res, 401, { error: "That token was rejected." });
+  }
+
+  loginFailures.delete(ip);
+  const value = issueSession();
+  res.setHeader("Set-Cookie", sessionCookie(req, value, Math.floor(SESSION_TTL_MS / 1000)));
+  return sendJson(res, 200, { ok: true, expires_in: Math.floor(SESSION_TTL_MS / 1000) });
+}
+
+function handleAdminLogout(req, res) {
+  const cookies = parseCookies(req.headers.cookie);
+  revokeSession(cookies[ADMIN_COOKIE]);
+  res.setHeader("Set-Cookie", sessionCookie(req, "", 0));
+  return sendJson(res, 200, { ok: true });
+}
+
+/* Who am I — used by the panel on load instead of storing the token. */
+function handleAdminSession(req, res) {
+  if (!requireAdmin(req, res)) return;
+  const cookies = parseCookies(req.headers.cookie);
+  const age = sessionAgeMs(cookies[ADMIN_COOKIE]);
+  return sendJson(res, 200, {
+    ok: true,
+    mode: age === null ? "bearer" : "cookie",
+    expires_in: age === null ? null : Math.max(0, Math.floor((SESSION_TTL_MS - age) / 1000))
+  });
 }
 
 async function readStore(file) {
@@ -403,7 +598,7 @@ async function handleAdminList(req, res, url) {
 }
 
 async function handleAdminUpdate(req, res, url) {
-  if (!requireAdmin(req, res)) return;
+  if (!requireAdmin(req, res, { mutating: true })) return;
   const reference = clean(url.searchParams.get("ref"), 40).toUpperCase();
   if (!reference) return sendJson(res, 400, { error: "Missing ref" });
 
@@ -447,6 +642,13 @@ async function serveStatic(req, res, url) {
   }
 
   let filePath;
+  // The admin panel is served only when the API is enabled, and never cached.
+  const isAdminPage = pathname === "/admin" || pathname === "/admin.html";
+  if (isAdminPage && !ADMIN_TOKEN) {
+    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
+    return;
+  }
+
   if (CLEAN_ROUTES.has(pathname)) {
     filePath = pathname === "/" ? "index.html" : `${pathname.slice(1)}.html`;
   } else if (pathname === "/404") {
@@ -482,7 +684,8 @@ async function serveStatic(req, res, url) {
 
   const ext = path.extname(resolved).toLowerCase();
   const type = MIME[ext] || "application/octet-stream";
-  const cache = "no-cache";
+  const cache = isAdminPage ? "no-store" : "no-cache";
+  if (isAdminPage) res.setHeader("X-Robots-Tag", "noindex, nofollow");
   res.writeHead(200, {
     "Content-Type": type,
     "Content-Length": stat.size,
@@ -494,7 +697,7 @@ async function serveStatic(req, res, url) {
 }
 
 const server = http.createServer(async (req, res) => {
-  securityHeaders(res);
+  securityHeaders(req, res);
 
   let url;
   try {
@@ -508,6 +711,10 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/health") {
       return sendJson(res, 200, { ok: true, service: "avenore.fund", time: new Date().toISOString() });
     }
+
+    if (url.pathname === "/api/admin/session" && req.method === "GET") return handleAdminSession(req, res);
+    if (url.pathname === "/api/admin/login" && req.method === "POST") return await handleAdminLogin(req, res);
+    if (url.pathname === "/api/admin/logout" && req.method === "POST") return handleAdminLogout(req, res);
 
     if (url.pathname === "/api/applications" && req.method === "POST") return await handleApplication(req, res);
     if (url.pathname === "/api/enquiries" && req.method === "POST") return await handleEnquiry(req, res);

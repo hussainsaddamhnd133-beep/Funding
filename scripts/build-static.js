@@ -45,7 +45,9 @@ for (const name of pages) {
 }
 
 // The admin panel is not part of the static preview: it needs the API and a token.
-fs.rmSync(path.join(out, "admin.html"), { force: true });
+for (const f of ["admin.html", "assets/js/admin.js"]) {
+  fs.rmSync(path.join(out, f), { force: true });
+}
 
 fs.writeFileSync(path.join(out, ".nojekyll"), "");
 console.log("docs/ built from public/");

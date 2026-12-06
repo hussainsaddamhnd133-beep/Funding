@@ -40,7 +40,7 @@
         <div class="field">
           <label for="a-token">Admin token</label>
           <input id="a-token" name="token" type="password" autocomplete="current-password" required spellcheck="false">
-          <span class="field__hint">Set <code>ADMIN_TOKEN</code> on the server. It is kept in this browser only.</span>
+          <span class="field__hint">Set <code>ADMIN_TOKEN</code> on the server. It is exchanged for an HttpOnly session and never stored in this browser.</span>
           <span class="field__error" data-error-for="token"></span>
         </div>
         <div class="form-actions" style="margin-top:1rem">
@@ -71,6 +71,8 @@
       </div>
 
       <div class="admin-stats" data-admin-stats></div>
+
+      <div class="admin-pipeline" data-admin-pipeline></div>
 
       <div class="admin-tablewrap">
         <table class="admin-table">
@@ -103,6 +105,14 @@
 
 </main>
 
-<script src="/assets/js/admin.js?v=1" defer></script>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__bottom" style="border-top:1px solid var(--line-light);padding-top:1.6rem">
+      <p style="margin:0">&copy; <span data-year>2026</span> Avenore Fund &middot; Admin</p>
+      <p style="margin:0;color:#9c99a6">Session-only access &middot; not indexed &middot; not cached</p>
+    </div>
+  </div>
+</footer>
+<script src="/assets/js/admin.js?v=2" defer></script>
 </body>
 </html>

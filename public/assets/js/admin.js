@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  var TOKEN_KEY = "avenore.admin.token";
+  var CSRF = { "X-Requested-With": "avenore-admin" };
   var loginSection = document.querySelector("[data-admin-login]");
   var panel = document.querySelector("[data-admin-panel]");
   var loginForm = document.querySelector("[data-login-form]");
@@ -11,6 +11,7 @@
 
   var rowsEl = document.querySelector("[data-admin-rows]");
   var statsEl = document.querySelector("[data-admin-stats]");
+  var pipelineEl = document.querySelector("[data-admin-pipeline]");
   var emptyEl = document.querySelector("[data-admin-empty]");
   var searchEl = document.querySelector("[data-admin-search]");
   var statusEl = document.querySelector("[data-admin-status]");
@@ -20,7 +21,6 @@
   var drawer = document.querySelector("[data-detail]");
   var drawerBody = document.querySelector("[data-detail-body]");
 
-  var token = "";
   var stages = [];
   var openApp = null;
 
@@ -51,30 +51,57 @@
     return found ? found.label : key;
   }
 
+  /* The session lives in an HttpOnly cookie, so requests just carry credentials.
+     The X-Requested-With header is the CSRF check for state-changing calls. */
   function authHeaders(extra) {
-    var h = { Authorization: "Bearer " + token };
+    var h = { "X-Requested-With": CSRF["X-Requested-With"] };
     if (extra) Object.keys(extra).forEach(function (k) { h[k] = extra[k]; });
     return h;
   }
 
+  function request(url, options) {
+    var opts = options || {};
+    opts.credentials = "same-origin";
+    opts.headers = authHeaders(opts.headers || {});
+    return fetch(url, opts);
+  }
+
   /* ---------- Session ---------- */
 
+  function showPanel() {
+    loginSection.hidden = true;
+    panel.hidden = false;
+    logoutBtn.hidden = false;
+  }
+
   function signIn(withToken) {
-    token = withToken;
-    return fetch("/api/admin/applications", { headers: authHeaders() })
+    return request("/api/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: withToken })
+    })
       .then(function (res) {
-        if (res.status === 401) throw new Error("That token was rejected.");
-        if (res.status === 503) throw new Error("Admin API is disabled. Set ADMIN_TOKEN on the server and restart.");
-        if (!res.ok) throw new Error("Could not reach the admin API.");
-        return res.json();
+        return res.json().then(function (body) { return { ok: res.ok, status: res.status, body: body }; });
       })
-      .then(function (payload) {
-        try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {}
-        loginSection.hidden = true;
-        panel.hidden = false;
-        logoutBtn.hidden = false;
-        applyPayload(payload);
+      .then(function (r) {
+        if (!r.ok) {
+          if (r.status === 503) throw new Error("Admin is disabled. Set ADMIN_TOKEN on the server and restart.");
+          throw new Error((r.body && r.body.error) || "That token was rejected.");
+        }
+        showPanel();
+        return load();
       });
+  }
+
+  /* On load, reuse an existing cookie session so a refresh does not ask again. */
+  function resumeSession() {
+    return request("/api/admin/session")
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (info) {
+        if (info && info.ok) { showPanel(); return load(); }
+        return null;
+      })
+      .catch(function () { return null; });
   }
 
   loginForm.addEventListener("submit", function (e) {
@@ -88,19 +115,32 @@
       field.focus();
       return;
     }
-    signIn(value).catch(function (err) {
-      loginError.hidden = false;
-      loginError.textContent = err.message;
-    });
+    var btn = loginForm.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = "Checking…";
+    signIn(value)
+      .then(function () {
+        field.value = "";
+      })
+      .catch(function (err) {
+        loginError.hidden = false;
+        loginError.textContent = err.message;
+      })
+      .then(function () {
+        btn.disabled = false;
+        btn.textContent = "Sign in";
+      });
   });
 
   logoutBtn.addEventListener("click", function () {
-    try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
-    token = "";
-    panel.hidden = true;
-    logoutBtn.hidden = true;
-    loginSection.hidden = false;
     closeDrawer();
+    request("/api/admin/logout", { method: "POST" })
+      .catch(function () {})
+      .then(function () {
+        panel.hidden = true;
+        logoutBtn.hidden = true;
+        loginSection.hidden = false;
+      });
   });
 
   /* ---------- List ---------- */
@@ -118,6 +158,7 @@
     }
 
     renderStats(payload.counts || {});
+    renderPipeline(payload);
     renderRows(payload.data || []);
   }
 
@@ -130,6 +171,32 @@
         '<span class="admin-stat__num">' + (counts[s.key] || 0) + "</span>" +
         '<span class="admin-stat__label">' + esc(s.label) + "</span></button>";
     }).join("");
+  }
+
+  /* The pipeline is the quickest read of where the whole portfolio of
+     applications sits: how many are at each stage right now. Click a stage
+     to filter the table to it. */
+  function renderPipeline(payload) {
+    var counts = payload.counts || {};
+    var stages = payload.stages || [];
+    var total = payload.total || 0;
+    pipelineEl.innerHTML =
+      '<div class="admin-pipeline__head">' +
+        '<p class="admin-pipeline__title">Where the applications are</p>' +
+        '<p class="admin-pipeline__hint">Click a stage to filter the table to it.</p>' +
+      "</div>" +
+      '<div class="admin-pipeline__bars">' +
+        stages.map(function (s) {
+          var n = counts[s.key] || 0;
+          var pct = total ? Math.round((n / total) * 100) : 0;
+          var on = statusEl.value === s.key ? " is-on" : "";
+          return '<button type="button" class="admin-pipeline__stage' + on + '" data-quick="' + esc(s.key) + '">' +
+            '<span class="admin-pipeline__label">' + esc(s.label) + "</span>" +
+            '<span class="admin-pipeline__bar"><span style="width:' + pct + '%"></span></span>' +
+            '<span class="admin-pipeline__count">' + n + "</span>" +
+          "</button>";
+        }).join("") +
+      "</div>";
   }
 
   function renderRows(list) {
@@ -162,7 +229,7 @@
     if (statusEl.value) params.set("status", statusEl.value);
     var url = "/api/admin/applications" + (params.toString() ? "?" + params.toString() : "");
 
-    return fetch(url, { headers: authHeaders() })
+    return request(url)
       .then(function (res) {
         if (res.status === 401) throw new Error("Session expired.");
         return res.json();
@@ -184,13 +251,15 @@
   statusEl.addEventListener("change", load);
   document.querySelector("[data-refresh]").addEventListener("click", load);
 
-  statsEl.addEventListener("click", function (e) {
+  function quickFilter(e) {
     var btn = e.target.closest("[data-quick]");
     if (!btn) return;
     var next = btn.getAttribute("data-quick");
     statusEl.value = statusEl.value === next ? "" : next;
     load();
-  });
+  }
+  statsEl.addEventListener("click", quickFilter);
+  pipelineEl.addEventListener("click", quickFilter);
 
   /* ---------- Detail + status changes ---------- */
 
@@ -201,7 +270,7 @@
   });
 
   function openDetail(reference) {
-    return fetch("/api/admin/applications", { headers: authHeaders() })
+    return request("/api/admin/applications")
       .then(function (r) { return r.json(); })
       .then(function (payload) {
         var app = (payload.data || []).filter(function (a) { return a.reference === reference; })[0];
@@ -225,6 +294,9 @@
     drawerBody.innerHTML =
       '<p class="mono" style="color:var(--accent)">' + esc(a.reference) + "</p>" +
       '<h2 class="h3" id="detail-title" style="margin:.4rem 0 .2rem">' + esc(a.name) + "</h2>" +
+      '<p class="detail-client"><a href="/track?ref=' + encodeURIComponent(a.reference) +
+        "&contact=" + encodeURIComponent(a.email || "") + '" target="_blank" rel="noopener">' +
+        "Preview the applicant's tracking page \u2197</a></p>" +
       '<p class="body-sm" style="margin-bottom:1.4rem">' + esc(a.project) + " &middot; " + esc(a.track_label || a.track) + "</p>" +
 
       '<div class="detail-block">' +
@@ -302,9 +374,9 @@
     });
     if (statusEl2) statusEl2.textContent = "Saving…";
 
-    fetch("/api/admin/status?ref=" + encodeURIComponent(openApp.reference), {
+    request("/api/admin/status?ref=" + encodeURIComponent(openApp.reference), {
       method: "POST",
-      headers: authHeaders({ "Content-Type": "application/json" }),
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: next, note: note })
     })
       .then(function (res) {
@@ -351,13 +423,6 @@
     if (e.key === "Escape" && !drawer.hidden) closeDrawer();
   });
 
-  /* ---------- Boot: resume a stored session ---------- */
-  try {
-    var stored = localStorage.getItem(TOKEN_KEY);
-    if (stored) {
-      signIn(stored).catch(function () {
-        try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
-      });
-    }
-  } catch (e) {}
+  /* ---------- Boot: pick up an existing cookie session ---------- */
+  resumeSession();
 })();

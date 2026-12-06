@@ -176,7 +176,15 @@ Stages, in order: `received → screening → review → interview → diligence
 
 ### Admin panel — `/admin`
 
-Open `/admin` in a browser and paste `ADMIN_TOKEN` to sign in (kept in `localStorage` for that browser only). It lists every application with a search box, a status filter and clickable counts, and each row opens the full record — contact details, phone, every free-text answer, consent flags, submission metadata and stage history. Changing the status there is what the client sees on `/track` on their next lookup, including `approved` and `rejected` (with the optional note shown verbatim to the applicant).
+Open `/admin` in a browser and paste `ADMIN_TOKEN`. The token is exchanged for a signed **HttpOnly session cookie** (8 hours) — it is never written to `localStorage`, and JavaScript on the page cannot read it.
+
+**How the team tracks work in it**
+
+1. **Pipeline strip** at the top: how many applications sit at each stage right now, as clickable bars. Click a stage to filter the table beneath it to that stage.
+2. **Table**: every application, newest first. Search across name, email, phone, reference, project, country and organisation; filter by status; the per-stage count cards stay accurate across the whole store while filtered.
+3. **Open any row** for the full record: contact details including phone, every free-text answer, consent flags, submission metadata, stage history, and a link to **preview the applicant's own tracking page** with their reference and email pre-filled.
+4. **Move the file**: press a stage button and add a note. That writes `status` + `decision_note` + a `history` entry. The applicant sees the change on their next `/track` lookup — `approved` and `rejected` both show, with the note verbatim.
+5. **Enquiries** are exposed through the same authenticated API (`/api/admin/enquiries`).
 
 ```bash
 ADMIN_TOKEN=choose-a-long-secret npm start
@@ -185,13 +193,25 @@ curl -H "Authorization: Bearer choose-a-long-secret" http://localhost:3000/api/a
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /api/admin/applications?q=&status=` | All applications, newest first, full records |
+| `POST /api/admin/login` | Body `{ "token": "…" }` → sets the session cookie |
+| `GET /api/admin/session` | Who am I / how long is left |
+| `POST /api/admin/logout` | Clears the cookie |
+| `GET /api/admin/applications?q=&status=` | All applications, newest first, full records + per-stage counts |
 | `GET /api/admin/enquiries` | All funder enquiries |
 | `POST /api/admin/status?ref=AVN-2026-0001` | Set status; body `{ "status": "approved", "note": "…" }` |
 
-`POST /api/admin/status` appends to `history` and stores `note` as `decision_note`, which the client sees. Unknown statuses return `422`. Without `ADMIN_TOKEN` set, admin routes return `503`; a wrong token returns `401`.
+**Security model**
 
-`GET /api/applications` and `GET /api/enquiries` still work with the same bearer token for scripts (`npm run applications` reads the JSON directly).
+- The session cookie is `HttpOnly`, `SameSite=Strict`, `Secure` over HTTPS, and HMAC-SHA256 signed — rotating `ADMIN_TOKEN` invalidates every session.
+- Signing out revokes that session server-side, so a copied cookie stops working immediately.
+- Browser mutations also require the `X-Requested-With: avenore-admin` header and a same-origin `Origin`; a cross-site request gets `403`.
+- Login is rate-limited: 8 wrong tokens per IP per 15 minutes, then `429` for the rest of the window.
+- Token comparison is constant-time.
+- `/admin` returns `404` when `ADMIN_TOKEN` is unset, and is served `no-store` with `noindex` and `X-Frame-Options: DENY`.
+- Programmatic access still uses `Authorization: Bearer <token>`.
+- Unknown statuses return `422`. `GET /api/applications` and `/api/enquiries` remain as bearer-token aliases for scripts (`npm run applications` reads the JSON directly).
+
+For production: serve over HTTPS, use a long random `ADMIN_TOKEN` (`openssl rand -hex 32`), and consider putting `/admin` behind your host's IP allowlist or SSO as a second gate.
 
 The apply form also:
 
@@ -220,7 +240,9 @@ Environment variables:
 | `PORT` | `3000` | Server port |
 | `HOST` | `0.0.0.0` | Bind address |
 | `DATA_DIR` | `./data` | Where JSON records live |
-| `ADMIN_TOKEN` | *(unset)* | Enables `/api/admin/*` and the `/admin` panel |
+| `ADMIN_TOKEN` | *(unset)* | Enables `/api/admin/*` and the `/admin` panel. Use `openssl rand -hex 32` |
+| `ADMIN_SESSION_SECRET` | derived from `ADMIN_TOKEN` | Override only if you run several instances |
+| `ADMIN_COOKIE_SECURE` | auto-detect | Set `1` to force `Secure` cookies behind a proxy that hides `X-Forwarded-Proto` |
 | `IP_SALT` | `avenore` | Salt for hashed IPs |
 
 ---
