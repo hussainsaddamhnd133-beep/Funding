@@ -111,7 +111,8 @@
     var applyFilter = function (value) {
       var shown = 0;
       cards.forEach(function (card) {
-        var match = value === "all" || card.getAttribute("data-sector") === value;
+        var sectors = (card.getAttribute("data-sector") || "").split(/\s+/);
+        var match = value === "all" || sectors.indexOf(value) !== -1;
         card.hidden = !match;
         if (match) shown++;
       });
