@@ -3,6 +3,30 @@
 Run this on your own laptop, not on the server and not in a web terminal.
 The **private** file never leaves your machine; only the **public** one is uploaded.
 
+## 0. The Hostinger wizard screen ("Secure your VPS access")
+
+You are asked for two things: a **root password** (required) and an **SSH key** (optional).
+
+### Root password
+
+The panel enforces: 12–50 characters, at least one uppercase, one lowercase and one number, **only latin letters**, and only these symbols: `- ( ) _ . & @ ? # / +`. Symbols like `!`, `$`, `%`, `*`, `=` are rejected — which is why hand-typing one usually fails.
+
+**Click Generate.** It makes a compliant password instantly.
+
+Then, before you click anything else:
+
+1. Click the eye icon to reveal it.
+2. Copy it into a password manager (Bitwarden, 1Password, or your browser's password manager). Do **not** keep it only in a note on the same laptop.
+3. Do not paste it into chat, email or a ticket.
+
+If you lose it, Hostinger can reset the root password from the VPS dashboard — you are not locked out permanently.
+
+### SSH key (optional, recommended)
+
+Click **Add key** and paste the **public** key from step 1 below — the whole line starting with `ssh-ed25519`, nothing else.
+
+Already past this screen? Skip it. Log in with the root password and add the key later from the VPS dashboard, or from inside the server with `nano ~/.ssh/authorized_keys`.
+
 ## 1. Generate
 
 **Linux / macOS**
@@ -18,6 +42,20 @@ Press Enter to accept `~/.ssh/id_ed25519`. Then choose a passphrase (recommended
 ```powershell
 ssh-keygen -t ed25519 -C "your-name-or-email"
 # accepts C:\Users\<you>\.ssh\id_ed25519
+```
+
+**Copy the public key straight to the clipboard** (so you can paste it into *Add key*):
+
+```powershell
+# Windows PowerShell — generate, then copy the public key
+ssh-keygen -t ed25519 -C "avenore"
+Get-Content $HOME\.ssh\id_ed25519.pub | Set-Clipboard
+```
+```bash
+# macOS / Linux — generate, then copy the public key
+ssh-keygen -t ed25519 -C "avenore"
+pbcopy < ~/.ssh/id_ed25519.pub        # macOS
+xclip -sel clip < ~/.ssh/id_ed25519.pub   # Linux with xclip
 ```
 
 You end up with two files:
