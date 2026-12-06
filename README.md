@@ -311,31 +311,56 @@ fly deploy
 
 ### Hostinger
 
-**On a VPS (most control):** install Node 20/22, copy the repo to `/var/www/avenore`, then run it under systemd and put nginx in front:
+**VPS, step by step.** In hPanel the VPS wizard asks for an OS, then a root password, then a hostname.
 
-```ini
-# /etc/systemd/system/avenore.service
-[Unit]
-Description=Avenore Fund
-After=network.target
+1. **OS template: Ubuntu 24.04 LTS.** (Debian 12 works identically; both get long security updates and have the widest guides. Avoid Alpine — no systemd — and avoid panels unless you want the extra surface.) The screenshot's *Plain OS* tab is the right place.
+2. Pick the **KVM 2** plan or larger if you expect traffic: Node keeps ~80 MB resident, nginx ~10 MB, and the rest of the RAM is MySQL and the panel you are not using.
+3. After the VPS is created, note the **IPv4 address**. In your domain's DNS, add an **A record**: `fund` → that IPv4 (or `@` for the bare domain). Wait 5–30 minutes; `ping fund.example.com` should answer with the VPS IP.
+4. Open the **browser terminal** in hPanel (or `ssh root@<ip>`) and run:
 
-[Service]
-WorkingDirectory=/var/www/avenore
-ExecStart=/usr/bin/node server.js
-Environment=PORT=3000 DATA_DIR=/var/www/avenore/data
-Environment=ADMIN_TOKEN=replace-with-openssl-rand-hex-32
-Environment=NODE_ENV=production
-Restart=always
-User=www-data
+   ```bash
+   apt-get update && apt-get install -y git
+   git clone --branch arena/104da575-funding \
+     https://github.com/hussainsaddamhnd133-beep/Funding.git /var/www/avenore
+   bash /var/www/avenore/deploy/install.sh fund.example.com
+   ```
 
-[Install]
-WantedBy=multi-user.target
-```
+5. The script ends by printing the **admin token** and the URLs. Open `https://fund.example.com/admin`, paste the token.
+6. Backups: `crontab -e` and add
+
+   ```
+   15 2 * * * cd /var/www/avenore && /usr/bin/node scripts/backup.js backup --to /root/avenore-backups
+   ```
+
+   then copy `/root/avenore-backups` off the server now and then (hPanel → Files, or `scp`).
+
+**The same install, scripted (recommended):**
+
 ```bash
-sudo systemctl enable --now avenore
-# nginx: proxy_pass http://127.0.0.1:3000; then certbot --nginx -d your-domain.com
+sudo apt-get update && sudo apt-get install -y git
+sudo git clone --branch arena/104da575-funding \
+  https://github.com/hussainsaddamhnd133-beep/Funding.git /var/www/avenore
+sudo bash /var/www/avenore/deploy/install.sh fund.example.com
 ```
-No `TRUST_PROXY` needed if nginx forwards to localhost and you keep nginx's `X-Forwarded-For` — but if you enable it, set `TRUST_PROXY=1` so rate limits see the real client.
+
+`deploy/install.sh` installs Node 22, nginx and a hardened systemd service, generates `ADMIN_TOKEN` into `/etc/avenore.env` (mode 600), writes the nginx reverse proxy, opens the firewall and issues a free HTTPS certificate with certbot. It prints the admin token at the end and is safe to re-run to update the code.
+
+Doing it by hand instead? The pieces are in `deploy/`:
+
+| File | Goes to |
+|---|---|
+| `deploy/avenore.service` | `/etc/systemd/system/avenore.service` |
+| `deploy/avenore.env.example` | `/etc/avenore.env` (then `chmod 600`) |
+| `deploy/nginx.conf` | `/etc/nginx/sites-available/avenore` |
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now avenore
+sudo ln -s /etc/nginx/sites-available/avenore /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d fund.example.com
+```
+
+Behind nginx set `TRUST_PROXY=1` (the installer does) so rate limits and Secure cookies see the real client over `X-Forwarded-For`. The service binds `127.0.0.1`, so the app is only reachable through nginx.
 
 **On Web/Cloud hosting (Web App):** hPanel → **Create site → Web App → Import Git repository**. Framework: **Other**. Build: `npm install`. Start/entry file: `server.js`. Node 22. Add the same environment variables (`ADMIN_TOKEN`, `DATA_DIR`).
 
