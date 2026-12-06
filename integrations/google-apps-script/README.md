@@ -16,13 +16,47 @@ The site stays static (Vercel, Netlify, GitHub Pages, or even a plain folder). A
 
 ## 2. Set the admin token
 
-**Project Settings (⚙) → Script properties → Add script property**
+You are on the right screen (*Project Settings → Script properties*). **Leave the top `GCP project: Default` and the *Change project* button alone** — this app does not need a Google Cloud project.
+
+Fill in **one** row:
 
 | Property | Value |
 |---|---|
-| `ADMIN_TOKEN` | a long random string — `openssl rand -hex 32` |
+| `ADMIN_TOKEN` | your own long password, 32+ random characters |
 
-Optional: `SHEET_ID` if you want to use an existing spreadsheet instead of letting the script create one.
+Then click **Save script properties** (the blue button). That is all.
+
+**Generating the value:**
+
+```bash
+# macOS / Linux
+openssl rand -hex 32
+# Windows PowerShell
+-join ((48..57) + (97..102) | Get-Random -Count 64 | % {[char]$_})
+```
+
+Or simply type a long passphrase with no spaces, e.g. `avenore-admin-9f3Kp2Lq7Rt5Xz`. Rules that matter:
+
+- **No spaces.** Script properties keep them, but shells and copy-paste do not — avoid the trouble.
+- **Avoid `=`, `&` and `+`** if you will ever put it in a URL. Hex is safest.
+- **Same value** goes into the `/admin` panel on the site later. Store it in your password manager now — Google will not show it to you again in a readable way.
+
+Do **not** put the admin token in the public `config.js`. It is typed into `/admin` at run time, never shipped with the site.
+
+**Optional:** a second row, `SHEET_ID`, only if you want to use an existing spreadsheet. Get the id from the Sheet URL:
+
+```
+https://docs.google.com/spreadsheets/d/1AbCdEf...THIS_PART.../edit
+```
+
+Leave it out and the script creates a spreadsheet called *Avenore Fund — Applications* in your Drive the first time someone applies.
+
+**What the two values look like when filled in:**
+
+| Property | Value |
+|---|---|
+| `ADMIN_TOKEN` | `9f3ac41d2b8e70c5a6d84f1e3b92c077a8e5d6f4b1c2903e7d5a8f6b4c2e190a` |
+| `SHEET_ID` *(optional)* | `1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789` |
 
 ## 3. Deploy
 
