@@ -90,6 +90,15 @@ Change **one line** near the bottom — paste your `/exec` URL between the quote
   API_BASE: "https://script.google.com/macros/s/AKfycb.../exec",
 ```
 
+A deployment already pointed at a script looks like this, and only that line changed:
+
+```js
+window.AVENORE_CONFIG = {
+  API_BASE: "https://script.google.com/macros/s/AKfycby.../exec",
+  ADMIN_MODE: "cookie"   // switched to "token" automatically
+};
+```
+
 `ADMIN_MODE` does not need touching: the file detects that `API_BASE` is set and switches the admin page to token mode by itself. Leave everything else alone.
 
 If you are editing on GitHub in the browser: open the file → pencil icon (**Edit**) → paste → **Commit changes**.
@@ -109,10 +118,13 @@ On the deployed site:
 From the command line:
 
 ```bash
-node scripts/check-deploy.js https://your-site.example.com
+# Apps Script backend: check the site, then the script itself
+node scripts/check-deploy.js https://your-site.example.com \
+  --api https://script.google.com/macros/s/AKfycb.../exec \
+  --token <your ADMIN_TOKEN>
 ```
 
-(Pass `--token` only for a real server; with Apps Script the admin API takes `?token=` as a query parameter instead.)
+Expected output includes `API is running — avenore.fund (apps script)` and `Admin API — token accepted — N application(s) in the sheet`.
 
 ## How references are generated
 

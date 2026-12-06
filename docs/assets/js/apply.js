@@ -12,12 +12,16 @@
     var base = (cfg.API_BASE || "").replace(/\/+$/, "");
     if (!base) return fetch(path, options);
 
-    // Apps Script: POST with the path in the body, and no CORS preflight.
+    /* Apps Script: POST the path inside the body, send text/plain so the
+       browser skips the CORS preflight, and allow a "simple" redirect — the
+       /exec URL redirects to script.googleusercontent.com after running. */
     var payload = {};
     try { payload = JSON.parse((options && options.body) || "{}"); } catch (e) {}
     payload.path = path.replace(/^\/api\//, "");
     return fetch(base, {
       method: "POST",
+      mode: "cors",
+      redirect: "follow",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload)
     });

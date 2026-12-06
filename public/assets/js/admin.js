@@ -89,7 +89,11 @@
       var params = new URLSearchParams(qs);
       params.set("path", path.split("?")[0]);
       params.set("token", token);
-      return fetch(API_BASE + "?" + params.toString(), { headers: { Accept: "application/json" } });
+      return fetch(API_BASE + "?" + params.toString(), {
+        mode: "cors",
+        redirect: "follow",
+        headers: { Accept: "application/json" }
+      });
     }
 
     var body = {};
@@ -98,6 +102,8 @@
     body.token = token;
     return fetch(API_BASE, {
       method: "POST",
+      mode: "cors",
+      redirect: "follow",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(body)
     });

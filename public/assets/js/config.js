@@ -17,7 +17,7 @@
 
 window.AVENORE_CONFIG = {
   /* "" for server.js, or the Apps Script /exec URL */
-  API_BASE: "",
+  API_BASE: "https://script.google.com/macros/s/AKfycbyuxDV7fnv50JcExrWFwaGVEevXRbQM7W2x3XOgen6A6Kbt7CGlFn75o5OdjU8jYjGP1g/exec",
 
   /* "cookie"  — server.js: signing in sets an HttpOnly session cookie
      "token"   — Apps Script: the ADMIN_TOKEN is sent with each admin request

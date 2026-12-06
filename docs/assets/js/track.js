@@ -15,7 +15,7 @@
 
     var p = Object.assign({ path: path.replace(/^\/api\//, "") }, params || {});
     var url = base + "?" + new URLSearchParams(p).toString();
-    return fetch(url, { headers: { Accept: "application/json" } });
+    return fetch(url, { mode: "cors", redirect: "follow", headers: { Accept: "application/json" } });
   }
 
   var resultBox = document.querySelector("[data-track-result]");
