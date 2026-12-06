@@ -123,6 +123,8 @@ Impact figures on the portfolio page are written as reported at milestone review
 
 ## Application API
 
+The whole backend is one Node file with **zero dependencies** — `http`, `fs`, `path` and `crypto` from the standard library. No Supabase, Firebase, Postgres, ORM or npm packages. Data is JSON on disk.
+
 `POST /api/applications`
 
 ```json
@@ -223,12 +225,44 @@ The apply form also:
 
 ---
 
+## Backups and export (no database)
+
+Everything is plain JSON in `data/`. Three ways to get it out:
+
+**From the admin panel** — the **CSV** and **Backup** buttons next to Refresh download the current data. Every submission is included, including phone numbers.
+
+```bash
+GET /api/admin/export              # applications.csv  (Excel-safe UTF-8 with BOM)
+GET /api/admin/export/enquiries    # enquiries.csv
+GET /api/admin/backup              # one JSON file with both collections
+GET /api/admin/health              # is data/ writable, how many records, uptime
+```
+
+**From the command line** — `scripts/backup.js`:
+
+```bash
+node scripts/backup.js backup                 # data/backups/avenore-<stamp>.json
+node scripts/backup.js backup --to ~/Dropbox  # or anywhere you already sync
+node scripts/backup.js list                   # what snapshots exist
+node scripts/backup.js export                 # applications.csv
+node scripts/backup.js export --enquiries     # enquiries.csv
+node scripts/backup.js restore <file> --yes   # put a snapshot back
+```
+
+`restore` always writes a `pre-restore-*.json` safety copy before overwriting anything, so a wrong restore is itself reversible.
+
+**Recommended schedule:** a daily `node scripts/backup.js backup --to <your synced folder>` from cron, plus the panel's Backup button before any bulk cleanup. `data/backups/` is gitignored — back it up somewhere off the server, because a backup on the same disk is not a backup.
+
+Reference numbers are derived from the highest number already used that year, so deleting a test application never causes a duplicate `AVN-` reference later.
+
+---
+
 ## Deployment
 
 The app is one Node process serving static files + JSON storage.
 
 - **Render / Railway / Fly / VPS:** `npm start` with `PORT` provided by the host.
-- **File storage:** mount a persistent volume at `data/`, or swap `appendRecord()` in `server.js` for a database/Sheets/CRM call. For real volume, store applications in Postgres or Airtable rather than a JSON file.
+- **File storage:** no database and no third-party service is needed. Applications live in `data/applications.json` on the server. Mount a persistent volume at `data/`, back it up on a schedule (see *Backups and export* below), and you are done. Writes are atomic (temp file + rename) and serialised per file, so two people submitting at the same moment cannot lose a record. If you ever outgrow it, every record exports to CSV and JSON — there is no lock-in.
 - **Static-only hosts (GitHub Pages, Netlify):** the marketing pages work, but `/apply` needs the API. Point the form's `fetch` at your deployed API, or replace it with a hosted form endpoint.
 - **HTTPS + real email:** connect `programs@avenore.fund` to a real inbox and add a notification email on new applications before launch.
 - **Admin access:** serve `/admin` only over HTTPS, set a long random `ADMIN_TOKEN`, and rotate it if it is ever shared. Status changes write straight to `data/applications.json`.
@@ -244,6 +278,7 @@ Environment variables:
 | `ADMIN_SESSION_SECRET` | derived from `ADMIN_TOKEN` | Override only if you run several instances |
 | `ADMIN_COOKIE_SECURE` | auto-detect | Set `1` to force `Secure` cookies behind a proxy that hides `X-Forwarded-Proto` |
 | `IP_SALT` | `avenore` | Salt for hashed IPs |
+| `TRUST_PROXY` | *(off)* | Set `1` **only** behind Render/Railway/Fly/nginx so rate limits use `X-Forwarded-For`. Off by default, because a spoofable header would let anyone bypass the limiter |
 
 ---
 

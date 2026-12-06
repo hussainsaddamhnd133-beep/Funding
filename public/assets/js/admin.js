@@ -89,6 +89,7 @@
           throw new Error((r.body && r.body.error) || "That token was rejected.");
         }
         showPanel();
+        loadHealth();
         return load();
       });
   }
@@ -98,10 +99,13 @@
     return request("/api/admin/session")
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (info) {
-        if (info && info.ok) { showPanel(); return load(); }
-        return null;
+        if (info && info.ok) {
+          showPanel();
+          return load().then(function () { return true; });
+        }
+        return false;
       })
-      .catch(function () { return null; });
+      .catch(function () { return false; });
   }
 
   loginForm.addEventListener("submit", function (e) {
@@ -423,6 +427,28 @@
     if (e.key === "Escape" && !drawer.hidden) closeDrawer();
   });
 
+  /* ---------- Storage health ---------- */
+  var storageEl = document.querySelector("[data-admin-storage]");
+
+  function loadHealth() {
+    if (!storageEl) return;
+    request("/api/admin/health")
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (info) {
+        if (!info) return;
+        var apps = info.files && info.files["applications.json"];
+        storageEl.hidden = false;
+        storageEl.innerHTML = info.writable
+          ? "Stored on this server at <code>" + esc(info.data_dir) + "</code> — " +
+            (apps ? apps.records : 0) + " applications, " + ((apps && apps.bytes) || 0) + " bytes. " +
+            "No external database. Download a <strong>Backup</strong> regularly."
+          : "\u26a0 The data directory is not writable: " + esc(info.error || "unknown error") +
+            ". Applications submitted right now may not be saved.";
+        storageEl.className = "admin-storage" + (info.writable ? "" : " is-bad");
+      })
+      .catch(function () {});
+  }
+
   /* ---------- Boot: pick up an existing cookie session ---------- */
-  resumeSession();
+  resumeSession().then(function (ok) { if (ok) loadHealth(); });
 })();

@@ -2,16 +2,24 @@
   "name": "avenore-fund",
   "version": "1.0.0",
   "private": true,
-  "description": "Avenore.fund — funding site with programs, portfolio, fellowship and a working application API.",
+  "description": "Avenore.fund \u2014 funding site with programs, portfolio, fellowship and a working application API.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "applications": "node scripts/list-applications.js"
+    "applications": "node scripts/list-applications.js",
+    "backup": "node scripts/backup.js backup",
+    "export:csv": "node scripts/backup.js export",
+    "data:list": "node scripts/backup.js list"
   },
   "engines": {
     "node": ">=18"
   },
-  "keywords": ["funding", "grants", "fellowship", "impact"],
+  "keywords": [
+    "funding",
+    "grants",
+    "fellowship",
+    "impact"
+  ],
   "license": "UNLICENSED"
 }

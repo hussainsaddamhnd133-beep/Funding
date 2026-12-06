@@ -64,9 +64,21 @@ function rateLimit(ip, limit, windowMs) {
   return bucket.length <= limit;
 }
 
+/* Behind a proxy (Render, Railway, Fly, nginx) X-Forwarded-For holds the real
+   client IP — but only if we TRUST the proxy. Otherwise anyone can send their
+   own header and dodge the per-IP rate limits, so it is opt-in. */
+const TRUST_PROXY = /^(1|true|yes)$/i.test(String(process.env.TRUST_PROXY || ""));
+
 function clientIp(req) {
-  const forwarded = req.headers["x-forwarded-for"];
-  if (typeof forwarded === "string" && forwarded.length) return forwarded.split(",")[0].trim();
+  if (TRUST_PROXY) {
+    const forwarded = req.headers["x-forwarded-for"];
+    if (typeof forwarded === "string" && forwarded.length) {
+      const first = forwarded.split(",")[0].trim();
+      if (first) return first;
+    }
+    const real = req.headers["x-real-ip"];
+    if (typeof real === "string" && real.trim()) return real.trim();
+  }
   return req.socket.remoteAddress || "unknown";
 }
 
@@ -138,6 +150,22 @@ function readBody(req) {
   });
 }
 
+/* ---------- Storage: plain JSON files, no database ----------
+   Every mutation goes through withStore(), which serialises read-modify-write
+   per file so two simultaneous submissions cannot overwrite each other.
+   Writes land in a temp file and are renamed, so a crash mid-write never
+   leaves a truncated applications.json behind. */
+
+const storeQueues = new Map();
+
+function withStore(file, fn) {
+  const previous = storeQueues.get(file) || Promise.resolve();
+  const run = previous.then(fn, fn);
+  // Keep the chain alive even if this caller throws.
+  storeQueues.set(file, run.catch(() => {}));
+  return run;
+}
+
 async function ensureStore(file) {
   await fsp.mkdir(DATA_DIR, { recursive: true });
   const target = path.join(DATA_DIR, file);
@@ -149,25 +177,41 @@ async function ensureStore(file) {
   return target;
 }
 
-async function appendRecord(file, record) {
-  const target = await ensureStore(file);
-  let list = [];
-  try {
-    const raw = await fsp.readFile(target, "utf8");
-    list = JSON.parse(raw);
-    if (!Array.isArray(list)) list = [];
-  } catch {
-    list = [];
-  }
-  const seq = list.length + 1;
+/* Reference numbers are derived from the highest number already used this
+   year, not the array length — deleting a test record must not cause a
+   duplicate reference later. */
+function nextReference(list) {
   const year = new Date().getFullYear();
-  record.reference = record.reference || `AVN-${year}-${String(seq).padStart(4, "0")}`;
-  record.id = crypto.randomUUID();
-  list.push(record);
-  const tmp = `${target}.${process.pid}.tmp`;
-  await fsp.writeFile(tmp, JSON.stringify(list, null, 2) + "\n", "utf8");
-  await fsp.rename(tmp, target);
-  return record;
+  const prefix = `AVN-${year}-`;
+  let highest = 0;
+  for (const row of list) {
+    const ref = String(row.reference || "");
+    if (!ref.startsWith(prefix)) continue;
+    const n = Number(ref.slice(prefix.length));
+    if (Number.isFinite(n) && n > highest) highest = n;
+  }
+  return `${prefix}${String(highest + 1).padStart(4, "0")}`;
+}
+
+function appendRecord(file, record) {
+  return withStore(file, async () => {
+    const target = await ensureStore(file);
+    let list = [];
+    try {
+      const raw = await fsp.readFile(target, "utf8");
+      list = JSON.parse(raw);
+      if (!Array.isArray(list)) list = [];
+    } catch {
+      list = [];
+    }
+    record.reference = record.reference || nextReference(list);
+    record.id = crypto.randomUUID();
+    list.push(record);
+    const tmp = `${target}.${process.pid}.tmp`;
+    await fsp.writeFile(tmp, JSON.stringify(list, null, 2) + "\n", "utf8");
+    await fsp.rename(tmp, target);
+    return record;
+  });
 }
 
 function clean(value, max = 2000) {
@@ -502,11 +546,13 @@ async function readStore(file) {
   }
 }
 
-async function writeStore(file, list) {
-  const target = await ensureStore(file);
-  const tmp = `${target}.${process.pid}.tmp`;
-  await fsp.writeFile(tmp, JSON.stringify(list, null, 2) + "\n", "utf8");
-  await fsp.rename(tmp, target);
+function writeStore(file, list) {
+  return withStore(file, async () => {
+    const target = await ensureStore(file);
+    const tmp = `${target}.${process.pid}.tmp`;
+    await fsp.writeFile(tmp, JSON.stringify(list, null, 2) + "\n", "utf8");
+    await fsp.rename(tmp, target);
+  });
 }
 
 /* Public tracking: reference + the email or phone used on the application. */
@@ -568,6 +614,120 @@ function adminView(a) {
   return { ...a, track_label: a.track_label || TRACK_LABELS[a.track] || a.track, status: normalStatus(a) };
 }
 
+/* ---------- Data portability: everything exports to CSV, no vendor lock-in ---------- */
+
+function csvCell(value) {
+  const v = value == null ? "" : String(value);
+  return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+}
+
+function toCsv(rows, columns) {
+  const head = columns.map((c) => csvCell(c.label)).join(",");
+  const body = rows.map((row) => columns.map((c) => csvCell(c.get(row))).join(",")).join("\n");
+  return `${head}\n${body}\n`;
+}
+
+const APPLICATION_COLUMNS = [
+  ["reference", (r) => r.reference],
+  ["submitted_at", (r) => r.submitted_at],
+  ["status", (r) => r.status],
+  ["track", (r) => r.track_label || r.track],
+  ["name", (r) => r.name],
+  ["email", (r) => r.email],
+  ["phone", (r) => r.phone],
+  ["country", (r) => r.country],
+  ["organisation", (r) => r.organisation],
+  ["role", (r) => r.role],
+  ["website", (r) => r.website],
+  ["project", (r) => r.project],
+  ["summary", (r) => r.summary],
+  ["amount", (r) => r.amount],
+  ["stage", (r) => r.stage],
+  ["reach", (r) => r.reach],
+  ["problem", (r) => r.problem],
+  ["solution", (r) => r.solution],
+  ["evidence", (r) => r.evidence],
+  ["use_of_funds", (r) => r.use_of_funds],
+  ["decision_note", (r) => r.decision_note],
+  ["updated_at", (r) => r.updated_at]
+].map(([key, get]) => ({ label: key, get }));
+
+const ENQUIRY_COLUMNS = [
+  ["reference", (r) => r.reference],
+  ["submitted_at", (r) => r.submitted_at],
+  ["kind", (r) => r.kind],
+  ["name", (r) => r.name],
+  ["organisation", (r) => r.organisation],
+  ["email", (r) => r.email],
+  ["interest", (r) => r.interest],
+  ["message", (r) => r.message]
+].map(([key, get]) => ({ label: key, get }));
+
+async function handleAdminExport(req, res, url) {
+  if (!requireAdmin(req, res)) return;
+  const which = url.pathname.includes("enquir") ? "enquiries.json" : "applications.json";
+  const rows = (await readStore(which))
+    .map(adminView)
+    .sort((a, b) => String(a.submitted_at).localeCompare(String(b.submitted_at)));
+  const csv = toCsv(rows, which === "enquiries.json" ? ENQUIRY_COLUMNS : APPLICATION_COLUMNS);
+  const stamp = new Date().toISOString().slice(0, 10);
+  res.writeHead(200, {
+    "Content-Type": "text/csv; charset=utf-8",
+    "Content-Disposition": `attachment; filename="${which.replace(".json", "")}-${stamp}.csv"`,
+    "Cache-Control": "no-store"
+  });
+  res.end("\uFEFF" + csv); // BOM so Excel opens UTF-8 correctly
+}
+
+/* A lightweight backup: download the raw JSON, keep it wherever you like. */
+async function handleAdminBackup(req, res) {
+  if (!requireAdmin(req, res)) return;
+  const applications = await readStore("applications.json");
+  const enquiries = await readStore("enquiries.json");
+  const payload = {
+    exported_at: new Date().toISOString(),
+    applications: Array.isArray(applications) ? applications.length : 0,
+    enquiries: Array.isArray(enquiries) ? enquiries.length : 0,
+    data: { applications: Array.isArray(applications) ? applications : [], enquiries: Array.isArray(enquiries) ? enquiries : [] }
+  };
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  res.writeHead(200, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Disposition": `attachment; filename="avenore-backup-${stamp}.json"`,
+    "Cache-Control": "no-store"
+  });
+  res.end(JSON.stringify(payload, null, 2));
+}
+
+/* Storage health: is the data directory writable, how much is stored. */
+async function handleAdminHealth(req, res) {
+  if (!requireAdmin(req, res)) return;
+  const info = { ok: true, data_dir: path.resolve(DATA_DIR), files: {} };
+  try {
+    await fsp.mkdir(DATA_DIR, { recursive: true });
+    const probe = path.join(DATA_DIR, `.write-test-${process.pid}`);
+    await fsp.writeFile(probe, "ok");
+    await fsp.rm(probe, { force: true });
+    info.writable = true;
+  } catch (err) {
+    info.writable = false;
+    info.error = err.message;
+  }
+  for (const file of ["applications.json", "enquiries.json"]) {
+    try {
+      const target = path.join(DATA_DIR, file);
+      const stat = await fsp.stat(target);
+      const rows = await readStore(file);
+      info.files[file] = { bytes: stat.size, records: rows.length, modified_at: stat.mtime.toISOString() };
+    } catch {
+      info.files[file] = { bytes: 0, records: 0, modified_at: null };
+    }
+  }
+  info.admin_token_set = Boolean(ADMIN_TOKEN);
+  info.uptime_seconds = Math.round(process.uptime());
+  return sendJson(res, 200, info);
+}
+
 async function handleAdminList(req, res, url) {
   if (!requireAdmin(req, res)) return;
   const which = url.pathname.includes("/enquiries") ? "enquiries.json" : "applications.json";
@@ -603,11 +763,6 @@ async function handleAdminUpdate(req, res, url) {
   if (!reference) return sendJson(res, 400, { error: "Missing ref" });
 
   const payload = await readBody(req);
-  const list = await readStore("applications.json");
-  const idx = list.findIndex((a) => String(a.reference || "").toUpperCase() === reference);
-  if (idx === -1) return sendJson(res, 404, { error: "Application not found" });
-
-  const app = list[idx];
   const nextStatus = clean(payload.status, 40).toLowerCase();
   if (!STAGE_KEYS.includes(nextStatus)) {
     return sendJson(res, 422, { error: "Unknown status", allowed: STAGE_KEYS });
@@ -616,20 +771,29 @@ async function handleAdminUpdate(req, res, url) {
   // `note` is the sentence the applicant reads on /track. Sending "" clears it.
   const hasNote = "note" in payload || "decision_note" in payload;
   const note = cleanMultiline(hasNote ? (payload.note ?? payload.decision_note) : "", 1200);
-  app.status = nextStatus;
-  app.updated_at = new Date().toISOString();
-  if (hasNote) app.decision_note = note;
-  app.history = Array.isArray(app.history) ? app.history : [];
-  app.history.push({
-    status: nextStatus,
-    at: app.updated_at,
-    note: note || "",
-    by: clean(payload.by, 80) || "admin"
+  const by = clean(payload.by, 80) || "admin";
+
+  // Re-read inside the lock so two admins editing at once cannot overwrite
+  // each other's history entries.
+  const updated = await withStore("applications.json", async () => {
+    const list = await readStore("applications.json");
+    const idx = list.findIndex((a) => String(a.reference || "").toUpperCase() === reference);
+    if (idx === -1) return null;
+
+    const app = list[idx];
+    app.status = nextStatus;
+    app.updated_at = new Date().toISOString();
+    if (hasNote) app.decision_note = note;
+    app.history = Array.isArray(app.history) ? app.history : [];
+    app.history.push({ status: nextStatus, at: app.updated_at, note: note || "", by });
+
+    list[idx] = app;
+    await writeStore("applications.json", list);
+    return app;
   });
 
-  list[idx] = app;
-  await writeStore("applications.json", list);
-  return sendJson(res, 200, { ok: true, application: publicView(app) });
+  if (!updated) return sendJson(res, 404, { error: "Application not found" });
+  return sendJson(res, 200, { ok: true, application: publicView(updated) });
 }
 
 async function serveStatic(req, res, url) {
@@ -722,6 +886,11 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/admin/applications" && req.method === "GET") return await handleAdminList(req, res, url);
     if (url.pathname === "/api/admin/enquiries" && req.method === "GET") return await handleAdminList(req, res, url);
     if (url.pathname === "/api/admin/status" && req.method === "POST") return await handleAdminUpdate(req, res, url);
+    if (url.pathname === "/api/admin/backup" && req.method === "GET") return await handleAdminBackup(req, res);
+    if (url.pathname === "/api/admin/health" && req.method === "GET") return await handleAdminHealth(req, res);
+    if ((url.pathname === "/api/admin/export" || url.pathname === "/api/admin/export/enquiries") && req.method === "GET") {
+      return await handleAdminExport(req, res, url);
+    }
     // Back-compat: the old admin list endpoint
     if (url.pathname === "/api/applications" && req.method === "GET") return await handleAdminList(req, res, url);
     if (url.pathname === "/api/enquiries" && req.method === "GET") return await handleAdminList(req, res, url);

@@ -67,6 +67,10 @@
             <option value="">All statuses</option>
           </select>
           <button class="btn btn--ghost btn--sm" type="button" data-refresh>Refresh</button>
+          <span class="admin-data-tools">
+            <a class="btn btn--ghost btn--sm" href="/api/admin/export" download>CSV</a>
+            <a class="btn btn--ghost btn--sm" href="/api/admin/backup" download>Backup</a>
+          </span>
         </div>
       </div>
 
@@ -92,6 +96,8 @@
       </div>
 
       <p class="body-sm" data-admin-empty hidden style="margin-top:2rem">No applications match this filter.</p>
+
+      <p class="admin-storage" data-admin-storage hidden></p>
     </div>
   </section>
 
