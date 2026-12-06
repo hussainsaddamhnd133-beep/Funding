@@ -1,5 +1,21 @@
 # No VPS: applications straight into a Google Sheet
 
+> **Read this first — which Google account owns the data.**
+>
+> The spreadsheet is created by **whichever Google account runs the Apps Script
+> deployment** (the "Execute as: Me" account). It is *not* chosen in `config.js`,
+> and it has nothing to do with any Drive account connected to a chat tool.
+>
+> So decide now which inbox should own applications: e.g. `businessnesta24@gmail.com`.
+> Log into **that** account in the browser, create the Apps Script project there,
+> and deploy it from there. If you deploy from a personal account by mistake, the
+> applications land in the personal Drive and the fix is to redeploy from the
+> right account — `ADMIN_TOKEN` and the site config can stay the same.
+>
+> Also: `ADMIN_TOKEN` only gates the admin panel. It does **not** decide where the
+> data goes. Nobody can read or change the Sheet without access to that Google
+> account.
+
 The site stays static (Vercel, Netlify, GitHub Pages, or even a plain folder). Applications are written to a Google Sheet in your Drive by Google Apps Script. No server to rent, no server to patch.
 
 **What you lose:** the `/admin` panel's cookie login (it falls back to a token field), the CSV/backup buttons (the Sheet *is* the export — File → Download → CSV), and the server-side rate limiting. Google's own quotas apply instead.
