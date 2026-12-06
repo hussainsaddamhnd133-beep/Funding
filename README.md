@@ -316,7 +316,7 @@ fly deploy
 1. **OS template: Ubuntu 24.04 LTS.** (Debian 12 works identically; both get long security updates and have the widest guides. Avoid Alpine — no systemd — and avoid panels unless you want the extra surface.) The screenshot's *Plain OS* tab is the right place.
 2. Pick the **KVM 2** plan or larger if you expect traffic: Node keeps ~80 MB resident, nginx ~10 MB, and the rest of the RAM is MySQL and the panel you are not using.
 3. After the VPS is created, note the **IPv4 address**. In your domain's DNS, add an **A record**: `fund` → that IPv4 (or `@` for the bare domain). Wait 5–30 minutes; `ping fund.example.com` should answer with the VPS IP.
-4. Open the **browser terminal** in hPanel (or `ssh root@<ip>`) and run:
+4. Open the **browser terminal** in hPanel (or `ssh root@<ip>`). Using a key instead of the password? `deploy/SSH-KEY.md` has the exact steps — generate on your laptop, paste only the `.pub` file into the VPS. Then run:
 
    ```bash
    apt-get update && apt-get install -y git
