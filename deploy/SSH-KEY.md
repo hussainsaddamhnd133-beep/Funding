@@ -126,6 +126,26 @@ grep -c "BEGIN OPENSSH PRIVATE" ~/.ssh/id_ed25519.pub    # must print 0
 head -c 11 ~/.ssh/id_ed25519.pub                         # must print ssh-ed25519
 ```
 
+### "SSH key is not valid" — the fingerprint mistake
+
+A key has two representations, and only one of them can be pasted into a form:
+
+| What you have | Looks like | Paste into the form? |
+|---|---|---|
+| **Fingerprint** | `SHA256:LuB8Kr1pZKZiZafOTr+/8bx3CfeTe21hVZUkkkk…` | ❌ no — it is a short hash used to *identify* a key, not the key |
+| **Public key** | `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI… comment` | ✅ this is the one |
+
+Rules of thumb: a public key is ~70–100 characters and starts with `ssh-ed25519 ` (or `ssh-rsa `). A fingerprint starts with `SHA256:`, `MD5:` or `AAAA`, is ~43 characters, and often appears in pairs like `256 SHA256:… (ED25519)`. Panels show fingerprints on the *list* of existing keys; the *content* field wants the long line.
+
+Get the correct line on your laptop:
+
+```bash
+cat ~/.ssh/id_ed25519.pub          # macOS / Linux
+Get-Content $HOME\.ssh\id_ed25519.pub   # Windows PowerShell
+```
+
+If you already pasted a fingerprint, just clear the field and paste the `ssh-ed25519 …` line instead — nothing is broken.
+
 ## 3. Add it to the VPS
 
 **During VPS creation (easiest).** The Hostinger wizard has an *SSH keys* step: paste the public key there. From then on you log in with the key, and password login can stay off.
