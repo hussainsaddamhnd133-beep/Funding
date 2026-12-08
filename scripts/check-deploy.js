@@ -119,6 +119,24 @@ async function readAppsScript(res) {
     }
   }
 
+  // 4b. Which Code.gs version is deployed? An old one explains "Unknown path".
+  if (apiBase) {
+    try {
+      const { res } = await apiGet("health");
+      const body = await readAppsScript(res);
+      const version = body && body.version;
+      if (!version) {
+        record("Apps Script version", false, "no version reported — the deployed Code.gs is older than this repo. Paste the current file and deploy a new version");
+      } else if (String(version) === "1") {
+        record("Apps Script version", false, "v1 (apply only) — paste the current Code.gs and deploy a new version");
+      } else {
+        record("Apps Script version", true, "v" + version + " — routes: " + ((body.routes || []).join(", ") || "not reported"));
+      }
+    } catch (err) {
+      record("Apps Script version", false, err.message);
+    }
+  }
+
   // 5. A real submission, so "the form does not work" is answered here and
   //    not by an applicant. No --submit flag, nothing is written; the check
   //    only runs when you ask for it with --submit.

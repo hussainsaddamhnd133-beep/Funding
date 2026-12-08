@@ -127,6 +127,21 @@
       });
   }
 
+  /* Ask the deployment what it can do. Runs only after a failure, so it costs
+     nothing on the happy path — but it turns "Unknown path" into a sentence
+     that names the real problem (old Code.gs deployed). */
+  function diagnose() {
+    return get("/api/health", {}).then(function (info) {
+      if (!info || !info.version) {
+        return "The Apps Script deployment is an old copy: it does not report a version. Paste the current integrations/google-apps-script/Code.gs and choose Deploy \u2192 Manage deployments \u2192 Version: New version.";
+      }
+      if (String(info.version) === "1") {
+        return "The Apps Script deployment is version 1 (apply-only). Paste the current integrations/google-apps-script/Code.gs and choose Deploy \u2192 Manage deployments \u2192 Version: New version \u2014 the URL stays the same.";
+      }
+      return null;
+    }).catch(function () { return null; });
+  }
+
   function post(path, payload) {
     var data = payload || {};
 
@@ -186,6 +201,7 @@
     base: BASE,
     post: post,
     get: get,
+    diagnose: diagnose,
     mailto: mailto
   };
 })();
