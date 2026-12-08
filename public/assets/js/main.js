@@ -3,7 +3,7 @@
   "use strict";
 
   var doc = document;
-  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   /* ---------- Current year ---------- */
   doc.querySelectorAll("[data-year]").forEach(function (el) {
@@ -171,6 +171,45 @@
       form.reset();
     });
   });
+
+  /* ---------- Backend read-out ----------
+     Two silent failures cost real days here: a browser running a cached page,
+     and an Apps Script deployment that is older than the site. Both are
+     invisible from the outside, so every page that talks to the API prints
+     one line saying which deployment answered (?path=health -> version). */
+  var statusEls = doc.querySelectorAll("[data-system-status]");
+  if (statusEls.length && window.AvenoreApi) {
+    window.AvenoreApi.get("/api/health", {}).then(function (info) {
+      var version = info && info.version ? String(info.version) : "";
+      var box = null;
+      statusEls.forEach(function (el) {
+        el.hidden = false;
+        if (!version) {
+          el.className = "dash-note dash-note--old";
+          el.textContent = "The form backend is an older deployment: it reports no version. Ask the site owner to redeploy Code.gs (Deploy \u2192 Manage deployments \u2192 New version).";
+        } else if (version === "3") {
+          el.className = "dash-note dash-note--ok";
+          el.innerHTML = "";
+          el.appendChild(doc.createTextNode("Backend live \u00b7 v3 \u00b7 this build issues random "));
+          var code = doc.createElement("code");
+          code.textContent = "REF-XXXX-XXXX";
+          el.appendChild(code);
+          el.appendChild(doc.createTextNode(" references."));
+        } else {
+          el.className = "dash-note dash-note--warn";
+          el.textContent = "The form backend is running version " + version + ", which still numbers references in sequence. Deploy the current Code.gs (version 3) so new applications get random REF- references.";
+        }
+        box = el;
+      });
+      return box;
+    }).catch(function () {
+      statusEls.forEach(function (el) {
+        el.hidden = false;
+        el.className = "dash-note dash-note--old";
+        el.textContent = "Could not reach the form backend from this browser. Check your connection, or open the /exec URL from config.js with ?path=health added.";
+      });
+    });
+  }
 
   /* ---------- Active nav link ---------- */
   var path = (window.location.pathname.split("/").pop() || "index.html").replace(/\.html$/, "");
