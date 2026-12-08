@@ -148,7 +148,7 @@ The whole backend is one Node file with **zero dependencies** — `http`, `fs`, 
 }
 ```
 
-Returns `201 { "ok": true, "reference": "AVN-2026-0001" }`.
+Returns `201 { "ok": true, "reference": "REF-7K2M-9QX4" }` — random, never sequential.
 
 A valid `phone` is **required** — it is both a contact route and one of the two keys a client can track with.
 
@@ -161,8 +161,8 @@ A valid `phone` is **required** — it is both a contact route and one of the tw
 The applicant looks up their own file at **`/track`** (linked from the apply page). They need the reference **and** the email or phone they applied with.
 
 ```bash
-curl "http://localhost:3000/api/track?ref=AVN-2026-0001&contact=asha@example.org"
-curl "http://localhost:3000/api/track?ref=AVN-2026-0001&contact=%2B91%2098765%2043210"
+curl "http://localhost:3000/api/track?ref=REF-7K2M-9QX4&contact=asha@example.org"
+curl "http://localhost:3000/api/track?ref=REF-7K2M-9QX4&contact=%2B91%2098765%2043210"
 ```
 
 | Case | Response |
@@ -200,7 +200,7 @@ curl -H "Authorization: Bearer choose-a-long-secret" http://localhost:3000/api/a
 | `POST /api/admin/logout` | Clears the cookie |
 | `GET /api/admin/applications?q=&status=` | All applications, newest first, full records + per-stage counts |
 | `GET /api/admin/enquiries` | All funder enquiries |
-| `POST /api/admin/status?ref=AVN-2026-0001` | Set status; body `{ "status": "approved", "note": "…" }` |
+| `POST /api/admin/status?ref=REF-7K2M-9QX4` | Set status; body `{ "status": "approved", "note": "…" }` |
 
 **Security model**
 
@@ -370,8 +370,8 @@ Two caveats on shared hosting: the app is **stopped when idle** and restarted on
 
 If you would rather not rent or manage a VPS, the site can be fully static and
 applications can go straight into a **Google Sheet in your Drive** via Google
-Apps Script. Same form, same references (`AVN-2026-0001`, `0002`, … one per
-application), same `/track` page and the same admin list — the storage is just a
+Apps Script. Same form, same random references (`REF-7K2M-9QX4`, unique per
+application and never sequential), same `/track` page and the same admin list — the storage is just a
 spreadsheet.
 
 ```js
@@ -495,6 +495,7 @@ Ye site DIV Fund aur Soma Capital/Soma Fellows ke **structure aur feel** se insp
 
 - Funding support hi hamara core kaam hai: grant + evidence + scale-up support.
 - Apply form live hai — data server par `data/applications.json` me save hota hai, aur agar `API_BASE` set hai to seedha Google Sheet me.
+- Reference random hai (`REF-7K2M-9QX4`) — client ko pata nahi chalta kitne logon ne apply kiya hai.
 - Form submit na hone ki wajah ab screen par hi likhi dikhti hai (Apps Script deploy "Anyone" par hai ya nahi, URL sahi hai ya nahi) — `assets/js/api.js` wo error lafzon me batata hai.
 - Partner logos abhi provisional brand marks hain. Real company ke logos sirf written permission ke baad lagayein; warna fund ke liye legal risk hota hai.
 - Portfolio, team aur stats ko launch se pehle team ke confirmed data se verify kar lein.

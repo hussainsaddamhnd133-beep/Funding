@@ -165,7 +165,7 @@
     e.preventDefault();
     var refField = form.querySelector('[name="ref"]');
     var contactField = form.querySelector('[name="contact"]');
-    var ref = (refField.value || "").trim().toUpperCase();
+    var ref = (refField.value || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
     var contact = (contactField.value || "").trim();
 
     setError("ref", "");
@@ -179,7 +179,7 @@
     lookup(ref, contact);
   });
 
-  /* Deep link support: /track?ref=AVN-2026-0001&contact=you@example.com */
+  /* Deep link support: /track?ref=REF-7K2M-9QX4&contact=you@example.com */
   var params = new URLSearchParams(window.location.search);
   var preRef = params.get("ref");
   var preContact = params.get("contact");

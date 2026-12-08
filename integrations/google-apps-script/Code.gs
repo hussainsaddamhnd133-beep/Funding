@@ -18,7 +18,7 @@
    ?path=health on a failed submission and checks this number, so somebody
    running an older deployment gets told to deploy a new version instead of
    just seeing "Unknown path". */
-var API_VERSION = "2";
+var API_VERSION = "3";
 
 var SHEET_NAME = "Applications";
 var ENQUIRY_SHEET_NAME = "Enquiries";
@@ -46,12 +46,15 @@ var COLUMNS = [
   "country", "organisation", "role", "website", "project", "summary",
   "amount", "stage", "reach", "problem", "solution", "evidence",
   "use_of_funds", "consent_accuracy", "consent_privacy", "consent_updates",
-  "decision_note", "updated_at", "history"
+  "decision_note", "updated_at", "history",
+  // Internal bookkeeping: keeps arrival order for the team without leaking it
+  // to applicants (the public reference is random).
+  "order"
 ];
 
 var ENQUIRY_COLUMNS = [
   "reference", "submitted_at", "kind", "name", "organisation", "email",
-  "interest", "message", "source", "status", "updated_at"
+  "interest", "message", "source", "status", "updated_at", "order"
 ];
 
 /* ---------------------------------------------------------------- helpers */
@@ -130,19 +133,42 @@ function writeRow_(sheet, index, record) {
   sheet.getRange(index + 2, 1, 1, COLUMNS.length).setValues([row]);
 }
 
-function nextReference_(rows) {
-  var year = new Date().getFullYear();
-  var prefix = "AVN-" + year + "-";
-  var highest = 0;
-  rows.forEach(function (r) {
-    var ref = String(r.reference || "");
-    if (ref.indexOf(prefix) !== 0) return;
-    var n = Number(ref.slice(prefix.length));
-    if (isFinite(n) && n > highest) highest = n;
+/* Public reference: REF-XXXX-XXXX, random.
+   Not sequential on purpose — a numbered reference would tell every applicant
+   how many others applied, in what order, and in which year. The alphabet
+   drops 0/O/1/I/L so it survives being read out loud or retyped from a phone
+   call. 31^8 (~8.5e11) combinations, and every code is checked against the
+   references already issued, so two applicants can never share one. */
+var REF_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+var REF_LENGTH = 8;
+
+function randomBlock_(length) {
+  var out = "";
+  for (var i = 0; i < length; i += 1) {
+    // 248 is the largest multiple of 31 below 256, so the modulo stays unbiased.
+    var b = Math.floor(Math.random() * 248);
+    out += REF_ALPHABET.charAt(b % REF_ALPHABET.length);
+  }
+  return out;
+}
+
+function newReference_(taken) {
+  var used = {};
+  (taken || []).forEach(function (r) {
+    var ref = String(r && r.reference ? r.reference : r).toUpperCase();
+    if (ref) used[ref] = true;
   });
-  var next = highest + 1;
-  var padded = ("0000" + next).slice(-4);
-  return prefix + padded;
+  for (var attempt = 0; attempt < 50; attempt += 1) {
+    var code = "REF-" + randomBlock_(4) + "-" + randomBlock_(4);
+    if (!used[code]) return code;
+  }
+  // Astronomically unlikely; a longer code keeps the guarantee absolute.
+  return "REF-" + randomBlock_(6) + "-" + randomBlock_(6);
+}
+
+/* Old AVN-YYYY-NNNN records still resolve; only new ones use the random form. */
+function nextReference_(rows) {
+  return newReference_(rows);
 }
 
 function clean_(v, max) {
@@ -262,7 +288,8 @@ function apply_(p) {
       consent_updates: body.consent_updates === true,
       decision_note: "",
       updated_at: today_(),
-      history: [{ status: "received", at: today_(), note: "", by: "system" }]
+      history: [{ status: "received", at: today_(), note: "", by: "system" }],
+      order: existing.length + 1 // internal: arrival order, never published
     };
     sheet.appendRow(COLUMNS.map(function (key) {
       var v = record[key];
@@ -277,7 +304,7 @@ function apply_(p) {
 /* ---------------------------------------------------------------- enquiry */
 
 /* Funder / partner enquiries from /funders. They land in their own tab so they
-   never mix with funding applications or consume an AVN-YYYY-NNNN reference. */
+   never mix with funding applications, with the same random reference format. */
 function enquiry_(p) {
   var body = p.data || p;
 
@@ -297,16 +324,7 @@ function enquiry_(p) {
   lock.waitLock(20000);
   try {
     var existing = rowsIn_(sheet, ENQUIRY_COLUMNS);
-    var year = new Date().getFullYear();
-    var prefix = "ENQ-" + year + "-";
-    var highest = 0;
-    existing.forEach(function (r) {
-      var ref = String(r.reference || "");
-      if (ref.indexOf(prefix) !== 0) return;
-      var n = Number(ref.slice(prefix.length));
-      if (isFinite(n) && n > highest) highest = n;
-    });
-    var reference = prefix + ("0000" + (highest + 1)).slice(-4);
+    var reference = newReference_(existing);
 
     var record = {
       reference: reference,
@@ -319,7 +337,8 @@ function enquiry_(p) {
       message: cleanMultiline_(body.message, 4000),
       source: clean_(body.source, 40) || "web",
       status: "new",
-      updated_at: today_()
+      updated_at: today_(),
+      order: existing.length + 1 // internal: arrival order, never published
     };
     sheet.appendRow(ENQUIRY_COLUMNS.map(function (key) {
       var v = record[key];

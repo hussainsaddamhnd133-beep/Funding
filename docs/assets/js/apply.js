@@ -313,7 +313,7 @@
         if (progressBar) progressBar.hidden = true;
         successPanel.hidden = false;
         var ref = root.querySelector("[data-reference]");
-        if (ref) ref.textContent = (result && result.reference) || "AVN-000000";
+        if (ref) ref.textContent = (result && result.reference) || "REF-0000-0000";
         root.scrollIntoView({ behavior: "smooth", block: "start" });
         successPanel.setAttribute("tabindex", "-1");
         successPanel.focus({ preventScroll: true });
