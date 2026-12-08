@@ -2,7 +2,7 @@ name: Publish site preview
 
 on:
   push:
-    branches: [main, arena/f30dd252-funding]
+    branches: [main, "arena/**"]
   workflow_dispatch:
 
 permissions:
