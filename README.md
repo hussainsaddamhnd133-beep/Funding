@@ -391,7 +391,12 @@ limit (Google quotas apply), and the admin token travels with each request.
 
 `vercel.json` builds the static site into `docs/` and serves it. That gives you the marketing pages, portfolio and photo credits — but **not** `/apply` submissions, `/api/track` or `/admin`, because there is no writable disk.
 
-If you want the site on Vercel and a working application form, deploy this same repo to Render (above) and point the form at it — one small change in `public/assets/js/apply.js` and `public/assets/js/track.js`: replace the relative `"/api/..."` with the Render URL and allow it in the CSP `connect-src`. Everything else stays the same. The server warns loudly at boot if it ever finds itself running on Vercel.
+If you want the site statically hosted **and** a working application form, there are two supported options — do not edit URLs inside the page scripts:
+
+1. **Google Sheets backend (recommended for a static host).** Deploy `integrations/google-apps-script/Code.gs` and put its `/exec` URL in `API_BASE` in `public/assets/js/config.js`. Every form on the site then posts straight to the Sheet. See below.
+2. **Node server elsewhere.** Deploy this repo to Render/Fly (above) and set `API_BASE` in `config.js` to that site's origin (for example `https://avenore-api.onrender.com`) and add that origin to the CSP `connect-src` in `server.js` / your host's headers.
+
+`public/assets/js/api.js` is the only file that knows how to reach either backend; the pages just call `AvenoreApi.post()` / `.get()`.
 
 ---
 
@@ -420,6 +425,33 @@ Environment variables:
 
 ---
 
+## When "the form does not submit"
+
+Every form goes through `public/assets/js/api.js`, which is where 90% of these
+problems are fixed. Work down this list — each step names the exact symptom.
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Button does nothing, an inline red message appears under fields, URL has no `?` | Client-side validation stopped the submit (short summary, 15-char minimum, missing consent, etc.) | Fill the highlighted field. This never reaches the network. |
+| "Google is asking for a sign-in, so the form backend is not public" | The Apps Script deployment's **Who has access** is not "Anyone" | Apps Script → Deploy → Manage deployments → edit → *Who has access: Anyone* → Deploy → new version |
+| "The Apps Script deployment was not found (404)" | Wrong or truncated `API_BASE` in `public/assets/js/config.js` | Paste the full `/exec` URL (it ends in `/exec`, not `/dev`) |
+| "Please complete the required fields" / "Unknown path" from the backend | A route mismatch: the site sent `/api/applications`, the script expects `path=apply` | Already fixed in `api.js` (`PATH_MAP`). Update `Code.gs` from this repo and redeploy a new version |
+| "Could not reach the form backend" | Offline, blocked request, or the host is down | Reconnect and retry; the draft stays in the browser. The banner also offers a pre-filled email |
+| Works on the server, fails on GitHub Pages / Netlify | That copy has `API_BASE` empty, so it posts to `/api/...` which does not exist there | Set `API_BASE` in `config.js` and rebuild (`node scripts/build-static.js`) |
+| Applications submit but never appear | Different Google account deployed the script | Check `https://myaccount.google.com` in the same browser, or set `SHEET_ID` to the Sheet you actually read |
+
+**Fastest verification, in one command:**
+
+```bash
+node scripts/check-deploy.js https://your-site.example.com \
+  --api https://script.google.com/macros/s/AKfycb.../exec --submit
+```
+
+`--submit` sends one real application through the same endpoint the browser
+uses and prints the reference it received. Delete that row afterwards.
+
+---
+
 ## Project structure
 
 ```
@@ -434,8 +466,11 @@ public/
   assets/
     css/styles.css            Design system, ~880 lines
     js/main.js                Nav, drawer, reveals, counters, filters, accordions
+    js/api.js                 One HTTP layer for both backends (route names, errors, timeouts)
     js/apply.js               3-step form, validation, draft, submission
     js/forms.js               Funder enquiry form
+    js/track.js               Applicant status lookup
+    js/admin.js               Admin panel (cookie session or Apps Script token)
     img/                      10 documentary photographs (credited at /credits)
     logos/                    Avenore identity + partner marks
 ```
@@ -458,6 +493,7 @@ public/
 Ye site DIV Fund aur Soma Capital/Soma Fellows ke **structure aur feel** se inspired hai, lekin saara content, logo, copy aur imagery original hai — kahin se copy-paste nahi.
 
 - Funding support hi hamara core kaam hai: grant + evidence + scale-up support.
-- Apply form live hai — data server par `data/applications.json` me save hota hai.
+- Apply form live hai — data server par `data/applications.json` me save hota hai, aur agar `API_BASE` set hai to seedha Google Sheet me.
+- Form submit na hone ki wajah ab screen par hi likhi dikhti hai (Apps Script deploy "Anyone" par hai ya nahi, URL sahi hai ya nahi) — `assets/js/api.js` wo error lafzon me batata hai.
 - Partner logos abhi provisional brand marks hain. Real company ke logos sirf written permission ke baad lagayein; warna fund ke liye legal risk hota hai.
 - Portfolio, team aur stats ko launch se pehle team ke confirmed data se verify kar lein.

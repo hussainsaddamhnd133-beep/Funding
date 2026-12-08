@@ -159,6 +159,40 @@ node scripts/check-deploy.js https://your-site.example.com \
 
 Expected output includes `API is running — avenore.fund (apps script)` and `Admin API — token accepted — N application(s) in the sheet`.
 
+## Routes the script answers
+
+The site talks to the script through `public/assets/js/api.js`, which maps each
+page action to a route name. If you paste a **newer** `Code.gs`, all of these
+work; older copies only know `apply`.
+
+| Page | Route | What it does |
+|---|---|---|
+| `/apply` | `path=apply` | Writes one row to the **Applications** sheet, returns `AVN-YYYY-NNNN` |
+| `/funders` | `path=enquiry` | Writes one row to the **Enquiries** sheet, returns `ENQ-YYYY-NNNN` |
+| `/track` | `path=track` | Read-only status lookup by reference + email or phone |
+| `/admin` | `path=admin` | Lists applications (needs `ADMIN_TOKEN`) |
+| `/admin` status buttons | `path=status` | Moves one application to a new stage (needs `ADMIN_TOKEN`) |
+| health check | `path=health` | `{"ok":true,...}` |
+
+Both sheets live in the same spreadsheet, created on the first submission.
+
+## When a submission fails
+
+Apps Script always answers **HTTP 200**, even when it is rejecting the request,
+and it answers with an **HTML sign-in page** when the deployment is not public.
+The site handles both: `api.js` turns them into readable messages on the form
+instead of a dead button. In order of likelihood:
+
+1. **"Who has access" is not `Anyone`.** Deploy → Manage deployments → edit →
+   *Who has access: Anyone* → Deploy → **new version**.
+2. **The old `Code.gs` is deployed.** A script from before the `apply` route
+   existed answers `Unknown path`. Paste the current `Code.gs` and deploy a new
+   version (same URL).
+3. **The URL in `config.js` is the `/dev` one.** Use `/exec`.
+4. **The script runs but writes nowhere.** The spreadsheet belongs to the
+   Google account that deployed it — check `https://myaccount.google.com`, or
+   set the `SHEET_ID` script property to the Sheet you actually read.
+
 ## How references are generated
 
 `nextReference_()` reads the sheet, finds the highest `AVN-<year>-NNNN` already used, and adds one. `LockService` serialises concurrent submissions, so two applicants at the same moment cannot receive the same number.

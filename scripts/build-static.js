@@ -17,7 +17,14 @@ fs.cpSync(src, out, { recursive: true });
 const pages = ["index", "programs", "portfolio", "fellowship", "funders", "about", "apply", "credits", "track", "404"];
 const routes = ["programs", "portfolio", "fellowship", "funders", "about", "apply", "credits", "track"];
 
-const banner = `<div style="background:var(--highlight);color:var(--ink);text-align:center;padding:.55rem 1rem;font:500 .78rem/1.45 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">Static preview &middot; applications, enquiries and live status tracking run only on the production server. Write to <a href="mailto:hello@avenore.fund" style="text-decoration:underline">hello@avenore.fund</a>.</div>`;
+/* The banner is only honest when there is no backend at all. With API_BASE
+   set in config.js the static copy talks to Google Apps Script and every form
+   works, so claiming otherwise would be wrong. */
+const usingAppsScript = /API_BASE\s*:\s*"[^"]+"/.test(
+  fs.readFileSync(path.join(out, "assets/js/config.js"), "utf8")
+);
+
+const banner = usingAppsScript ? "" : `<div style="background:var(--highlight);color:var(--ink);text-align:center;padding:.55rem 1rem;font:500 .78rem/1.45 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">Static preview &middot; forms are not connected to a backend yet. Write to <a href="mailto:hello@avenore.fund" style="text-decoration:underline">hello@avenore.fund</a>.</div>`;
 
 for (const name of pages) {
   const file = path.join(out, `${name}.html`);
@@ -36,7 +43,7 @@ for (const name of pages) {
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex, nofollow">');
 
   // be explicit that forms are not wired on a static host
-  if (name === "apply" || name === "funders" || name === "track") {
+  if (banner && (name === "apply" || name === "funders" || name === "track")) {
     html = html.replace('<a class="skip-link" href="#main">Skip to content</a>',
       `<a class="skip-link" href="#main">Skip to content</a>\n${banner}`);
   }

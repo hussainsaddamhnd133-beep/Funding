@@ -69,6 +69,81 @@
     return h;
   }
 
+  /* Route names differ between the two backends: server.js answers
+     /api/admin/applications and /api/admin/status, Code.gs answers
+     path=admin and path=status (plus path=health). Keeping the table here
+     means a panel action can never quietly hit a route that does not exist. */
+  var TOKEN_ROUTES = {
+    "admin/applications": "admin",
+    "admin/enquiries": "admin",
+    "admin/status": "status",
+    "admin/health": "health"
+  };
+
+  /* Apps Script always answers HTTP 200, so a body-level error has to become
+     a real rejection before the panel treats a call as saved. */
+  function tokenFetch(url, options) {
+    var opts = options || {};
+    var token = "";
+    try { token = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) {}
+
+    var qIndex = url.indexOf("?");
+    var query = new URLSearchParams(qIndex > -1 ? url.slice(qIndex + 1) : "");
+    var bare = (qIndex > -1 ? url.slice(0, qIndex) : url).replace(/^\/api\//, "");
+    var route = TOKEN_ROUTES[bare];
+    var method = (opts.method || "GET").toUpperCase();
+
+    var done = function (res) {
+      return res.text().then(function (raw) {
+        var text = String(raw == null ? "" : raw).trim();
+        var body = null;
+        try { body = JSON.parse(text); } catch (e) { body = null; }
+        if (!body || typeof body !== "object") {
+          var shapeErr = new Error(res.status === 404
+            ? "The Apps Script deployment was not found (404). Check the /exec URL in config.js."
+            : "The Apps Script backend answered with a web page instead of data. Check that the deployment is shared with \"Anyone\" and that config.js points at its /exec URL.");
+          shapeErr.status = res.status;
+          throw shapeErr;
+        }
+        if (body.error) {
+          var err = new Error(String(body.error));
+          err.status = res.status;
+          err.body = body;
+          throw err;
+        }
+        return { ok: res.status >= 200 && res.status < 300, status: res.status, json: function () { return Promise.resolve(body); }, body: body };
+      });
+    };
+
+    if (!route) {
+      return Promise.reject(new Error("This action is not available with the Google Apps Script backend."));
+    }
+
+    if (method === "GET") {
+      query.set("path", route);
+      query.set("token", token);
+      return fetch(API_BASE + "?" + query.toString(), {
+        mode: "cors",
+        redirect: "follow",
+        headers: { Accept: "application/json" }
+      }).then(done);
+    }
+
+    var payload = {};
+    try { payload = JSON.parse(opts.body || "{}"); } catch (e) { payload = {}; }
+    query.forEach(function (value, key) { payload[key] = value; });
+    payload.path = route;
+    payload.token = token;
+
+    return fetch(API_BASE, {
+      method: "POST",
+      mode: "cors",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    }).then(done);
+  }
+
   function request(url, options) {
     var opts = options || {};
     opts.credentials = "same-origin";
@@ -76,37 +151,9 @@
 
     if (!TOKEN_MODE) return fetch(url, opts);
 
-    /* Apps Script backend: one endpoint, the path travels in the body/query,
-       and the admin token is sent explicitly because there are no cookies. */
-    var token = "";
-    try { token = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) {}
-    var path = url.replace(/^\/api\//, "");
-    var method = (opts.method || "GET").toUpperCase();
-
-    if (method === "GET") {
-      var qIndex = url.indexOf("?");
-      var qs = qIndex > -1 ? url.slice(qIndex + 1) : "";
-      var params = new URLSearchParams(qs);
-      params.set("path", path.split("?")[0]);
-      params.set("token", token);
-      return fetch(API_BASE + "?" + params.toString(), {
-        mode: "cors",
-        redirect: "follow",
-        headers: { Accept: "application/json" }
-      });
-    }
-
-    var body = {};
-    try { body = JSON.parse(opts.body || "{}"); } catch (e) {}
-    body.path = path;
-    body.token = token;
-    return fetch(API_BASE, {
-      method: "POST",
-      mode: "cors",
-      redirect: "follow",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(body)
-    });
+    /* Apps Script backend: the admin token is sent explicitly because there
+       are no cookies. */
+    return tokenFetch(url, opts);
   }
 
   /* ---------- Session ---------- */
@@ -189,7 +236,11 @@
       })
       .catch(function (err) {
         loginError.hidden = false;
-        loginError.textContent = err.message;
+        var message = err && err.message ? err.message : "Could not sign in.";
+        if (/unauthoris|unauthoriz/i.test(message)) {
+          message = "That token was rejected. Use the ADMIN_TOKEN saved in Apps Script \u2192 Project Settings \u2192 Script properties.";
+        }
+        loginError.textContent = message;
       })
       .then(function () {
         btn.disabled = false;
@@ -367,6 +418,9 @@
      refresh. Only the total is fetched, so this stays cheap. */
   function startPolling() {
     stopPolling();
+    // Apps Script has no cheap count route, and every poll there rewrites the
+    // sheet's quota — so the panel refreshes on demand instead.
+    if (TOKEN_MODE) return;
     pollTimer = setInterval(function () {
       // Do not yank the table while a status change is in flight.
       if (document.body.style.overflow === "hidden") return;
