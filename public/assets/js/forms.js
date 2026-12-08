@@ -1,4 +1,4 @@
-/* Avenore Fund — small standalone forms (partner enquiries) */
+/* Avenore Fund — partner / funder enquiry form */
 (function () {
   "use strict";
 
@@ -24,10 +24,37 @@
     form.querySelectorAll("[aria-invalid]").forEach(function (el) { el.removeAttribute("aria-invalid"); });
   }
 
+  function showFailure(err, payload) {
+    if (!banner) return;
+    banner.hidden = false;
+    banner.textContent = "";
+
+    var line = document.createElement("p");
+    line.style.margin = "0 0 .6rem";
+    line.textContent = "Sorry — that did not send. " + (err && err.message ? err.message : "");
+    banner.appendChild(line);
+
+    var link = document.createElement("a");
+    link.href = window.AvenoreApi.mailto(
+      "partners@avenore.fund",
+      "Partner enquiry — " + (payload.organisation || payload.name || ""),
+      (payload.name ? "Name: " + payload.name + "\n" : "") +
+        (payload.organisation ? "Organisation: " + payload.organisation + "\n" : "") +
+        (payload.email ? "Email: " + payload.email + "\n" : "") +
+        (payload.interest ? "Interest: " + payload.interest + "\n\n" : "\n") +
+        (payload.message || "")
+    );
+    link.textContent = "Send the same details by email instead";
+    link.style.textDecoration = "underline";
+    banner.appendChild(link);
+
+    banner.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     clearErrors();
-    banner.hidden = true;
+    if (banner) banner.hidden = true;
 
     var data = {};
     form.querySelectorAll("input, select, textarea").forEach(function (el) {
@@ -47,39 +74,36 @@
       return;
     }
 
+    var payload = {
+      name: data.name,
+      organisation: data.organisation,
+      email: data.email,
+      interest: data.interest,
+      message: data.message,
+      consent: Boolean(data.consent),
+      website_hp: data.website_hp || "",
+      kind: "funding-partner",
+      submitted_at: new Date().toISOString(),
+      source: "web"
+    };
+
     submit.disabled = true;
     var original = submit.innerHTML;
     submit.textContent = "Sending…";
 
-    fetch("/api/enquiries", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: data.name,
-        organisation: data.organisation,
-        email: data.email,
-        interest: data.interest,
-        message: data.message,
-        kind: "funding-partner",
-        submitted_at: new Date().toISOString(),
-        source: "web"
-      })
-    })
-      .then(function (res) {
-        return res.json().then(function (body) { return { ok: res.ok, body: body }; });
-      })
-      .then(function (result) {
-        if (!result.ok) throw new Error((result.body && result.body.error) || "Send failed");
+    window.AvenoreApi.post("/api/enquiries", payload)
+      .then(function () {
         form.hidden = true;
-        success.hidden = false;
-        success.setAttribute("tabindex", "-1");
-        success.focus({ preventScroll: true });
+        if (success) {
+          success.hidden = false;
+          success.setAttribute("tabindex", "-1");
+          success.focus({ preventScroll: true });
+        }
       })
       .catch(function (err) {
         submit.disabled = false;
         submit.innerHTML = original;
-        banner.hidden = false;
-        banner.textContent = "Sorry — that did not send (" + err.message + "). Please email partners@avenore.fund instead.";
+        showFailure(err, payload);
       });
   });
 })();

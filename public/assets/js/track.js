@@ -5,17 +5,10 @@
   var form = document.querySelector("[data-track-form]");
   if (!form) return;
 
-  /* Same as the apply form: relative /api on a real server, or a Google Apps
-     Script URL from config.js. */
+  /* Shared HTTP layer: works with the Node server and with a Google Apps
+     Script backend, and maps /api/track to the route each one expects. */
   function apiGet(path, params) {
-    var cfg = window.AVENORE_CONFIG || {};
-    var base = (cfg.API_BASE || "").replace(/\/+$/, "");
-    var query = new URLSearchParams(params || {}).toString();
-    if (!base) return fetch(path + (query ? "?" + query : ""), { headers: { Accept: "application/json" } });
-
-    var p = Object.assign({ path: path.replace(/^\/api\//, "") }, params || {});
-    var url = base + "?" + new URLSearchParams(p).toString();
-    return fetch(url, { mode: "cors", redirect: "follow", headers: { Accept: "application/json" } });
+    return window.AvenoreApi.get(path, params);
   }
 
   var resultBox = document.querySelector("[data-track-result]");
@@ -150,19 +143,17 @@
     errorBanner.hidden = true;
 
     apiGet("/api/track", { ref: ref, contact: contact })
-      .then(function (res) {
-        return res.json().then(function (body) { return { ok: res.ok, status: res.status, body: body }; });
-      })
-      .then(function (r) {
-        if (!r.ok) {
-          if (r.status === 404) throw new Error("No application matched that reference and contact details. Check the reference and try the other contact method.");
-          throw new Error((r.body && r.body.error) || "Could not look that up.");
-        }
-        render(r.body.application);
+      .then(function (body) {
+        if (!body || !body.application) throw new Error("No application matched that reference and contact details.");
+        render(body.application);
       })
       .catch(function (err) {
         resultBox.hidden = true;
-        showError(err.message);
+        var message = err && err.message ? err.message : "Could not look that up.";
+        if (err && err.status === 404) {
+          message = "No application matched that reference and contact details. Check the reference and try the other contact method.";
+        }
+        showError(message + " If this keeps happening, email programs@avenore.fund.");
       })
       .then(function () {
         submit.disabled = false;

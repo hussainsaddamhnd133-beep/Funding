@@ -15,6 +15,7 @@
  */
 
 var SHEET_NAME = "Applications";
+var ENQUIRY_SHEET_NAME = "Enquiries";
 
 var TRACKS = {
   discovery: "Discovery",
@@ -42,6 +43,11 @@ var COLUMNS = [
   "decision_note", "updated_at", "history"
 ];
 
+var ENQUIRY_COLUMNS = [
+  "reference", "submitted_at", "kind", "name", "organisation", "email",
+  "interest", "message", "source", "status", "updated_at"
+];
+
 /* ---------------------------------------------------------------- helpers */
 
 function json_(obj) {
@@ -54,7 +60,7 @@ function props_() {
   return PropertiesService.getScriptProperties();
 }
 
-function sheet_() {
+function book_() {
   var id = props_().getProperty("SHEET_ID");
   var book;
   if (id) {
@@ -63,25 +69,43 @@ function sheet_() {
     book = SpreadsheetApp.create("Avenore Fund — Applications");
     props_().setProperty("SHEET_ID", book.getId());
   }
-  var sheet = book.getSheetByName(SHEET_NAME);
+  return book;
+}
+
+/* Every table lives in the same spreadsheet, created on first write. */
+function tab_(name, columns) {
+  var book = book_();
+  var sheet = book.getSheetByName(name);
   if (!sheet) {
-    sheet = book.insertSheet(SHEET_NAME);
+    sheet = book.insertSheet(name);
   }
   if (sheet.getLastRow() === 0) {
-    sheet.appendRow(COLUMNS);
+    sheet.appendRow(columns);
     sheet.setFrozenRows(1);
-    sheet.getRange(1, 1, 1, COLUMNS.length).setFontWeight("bold");
+    sheet.getRange(1, 1, 1, columns.length).setFontWeight("bold");
   }
   return sheet;
 }
 
+function sheet_() {
+  return tab_(SHEET_NAME, COLUMNS);
+}
+
+function enquirySheet_() {
+  return tab_(ENQUIRY_SHEET_NAME, ENQUIRY_COLUMNS);
+}
+
 function rows_(sheet) {
+  return rowsIn_(sheet, COLUMNS);
+}
+
+function rowsIn_(sheet, columns) {
   var last = sheet.getLastRow();
   if (last < 2) return [];
-  var values = sheet.getRange(2, 1, last - 1, COLUMNS.length).getValues();
+  var values = sheet.getRange(2, 1, last - 1, columns.length).getValues();
   return values.map(function (row) {
     var obj = {};
-    COLUMNS.forEach(function (key, i) { obj[key] = row[i]; });
+    columns.forEach(function (key, i) { obj[key] = row[i]; });
     if (obj.history) {
       try { obj.history = JSON.parse(obj.history); } catch (e) { obj.history = []; }
     } else {
@@ -117,6 +141,11 @@ function nextReference_(rows) {
 
 function clean_(v, max) {
   var s = String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+  return s.slice(0, max || 4000);
+}
+
+function cleanMultiline_(v, max) {
+  var s = String(v == null ? "" : v).replace(/\r\n/g, "\n").replace(/[ \t]+/g, " ").trim();
   return s.slice(0, max || 4000);
 }
 
@@ -160,6 +189,7 @@ function doPost(e) {
   var path = clean_(p.path, 40);
   try {
     if (path === "apply") return apply_(p);
+    if (path === "enquiry") return enquiry_(p);
     if (path === "status") return status_(p);
     return json_({ error: "Unknown path" });
   } catch (err) {
@@ -219,6 +249,63 @@ function apply_(p) {
     sheet.appendRow(COLUMNS.map(function (key) {
       var v = record[key];
       return key === "history" ? JSON.stringify(v) : (v == null ? "" : v);
+    }));
+    return json_({ ok: true, reference: reference, received_at: record.submitted_at });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---------------------------------------------------------------- enquiry */
+
+/* Funder / partner enquiries from /funders. They land in their own tab so they
+   never mix with funding applications or consume an AVN-YYYY-NNNN reference. */
+function enquiry_(p) {
+  var body = p.data || p;
+
+  /* Honeypot: real browsers leave this hidden field empty. */
+  if (clean_(body.website_hp, 200)) return json_({ ok: true });
+
+  var email = clean_(body.email, 200);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json_({ error: "Enter a valid work email.", fields: ["email"] });
+  if (clean_(body.name, 120).length < 2) return json_({ error: "Please enter your name.", fields: ["name"] });
+  if (clean_(body.organisation, 160).length < 2) return json_({ error: "Please enter your organisation.", fields: ["organisation"] });
+  if (cleanMultiline_(body.message, 4000).length < 20) {
+    return json_({ error: "A sentence or two is plenty (20 characters minimum).", fields: ["message"] });
+  }
+
+  var sheet = enquirySheet_();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var existing = rowsIn_(sheet, ENQUIRY_COLUMNS);
+    var year = new Date().getFullYear();
+    var prefix = "ENQ-" + year + "-";
+    var highest = 0;
+    existing.forEach(function (r) {
+      var ref = String(r.reference || "");
+      if (ref.indexOf(prefix) !== 0) return;
+      var n = Number(ref.slice(prefix.length));
+      if (isFinite(n) && n > highest) highest = n;
+    });
+    var reference = prefix + ("0000" + (highest + 1)).slice(-4);
+
+    var record = {
+      reference: reference,
+      submitted_at: today_(),
+      kind: clean_(body.kind, 40) || "funding-partner",
+      name: clean_(body.name, 120),
+      organisation: clean_(body.organisation, 160),
+      email: email,
+      interest: clean_(body.interest, 60),
+      message: cleanMultiline_(body.message, 4000),
+      source: clean_(body.source, 40) || "web",
+      status: "new",
+      updated_at: today_()
+    };
+    sheet.appendRow(ENQUIRY_COLUMNS.map(function (key) {
+      var v = record[key];
+      return v == null ? "" : v;
     }));
     return json_({ ok: true, reference: reference, received_at: record.submitted_at });
   } finally {

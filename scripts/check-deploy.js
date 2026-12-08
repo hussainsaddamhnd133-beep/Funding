@@ -18,7 +18,7 @@ const apiIndex = process.argv.indexOf("--api");
 const apiBase = apiIndex > -1 ? (process.argv[apiIndex + 1] || "").replace(/\/+$/, "") : "";
 
 if (!base.startsWith("http")) {
-  console.log("\nUsage: node scripts/check-deploy.js <site-url> [--token ADMIN_TOKEN] [--api <apps-script-url>]");
+  console.log("\nUsage: node scripts/check-deploy.js <site-url> [--token ADMIN_TOKEN] [--api <apps-script-url>] [--submit]");
   console.log("  site-url is the deployed website; --api is the Apps Script /exec URL when that is the backend.\n");
   process.exit(1);
 }
@@ -52,6 +52,22 @@ async function apiPost(body) {
     body: JSON.stringify(body)
   });
   return res;
+}
+
+/* Read an Apps Script answer the way the browser does: HTTP 200 can still
+   carry {error}, and a sign-in page means the deployment is not public. */
+async function readAppsScript(res) {
+  const text = (await res.text()).trim();
+  let body = null;
+  try { body = JSON.parse(text); } catch (e) { body = null; }
+  if (!body) {
+    return {
+      error: /accounts\.google|sign ?in/i.test(text)
+        ? "Google returned a sign-in page — set the deployment's \"Who has access\" to \"Anyone\" and deploy a new version"
+        : `answered with HTML, not JSON (HTTP ${res.status}) — the /exec URL is wrong or the deployment was removed`
+    };
+  }
+  return body;
 }
 
 (async () => {
@@ -103,7 +119,62 @@ async function apiPost(body) {
     }
   }
 
-  // 5. Admin + writable storage
+  // 5. A real submission, so "the form does not work" is answered here and
+  //    not by an applicant. No --submit flag, nothing is written; the check
+  //    only runs when you ask for it with --submit.
+  const wantsSubmit = process.argv.includes("--submit");
+  if (!wantsSubmit) {
+    console.log("\n  (pass --submit to send one real test application and confirm the form endpoint accepts it)");
+  } else {
+    const stamp = new Date().toISOString();
+    const sample = {
+      path: "apply",
+      track: "discovery",
+      name: "Deploy check",
+      email: "deploy-check@avenore.fund",
+      phone: "+10000000000",
+      country: "United Kingdom",
+      role: "Automated check",
+      project: `Deploy check ${stamp}`,
+      summary: "Automated submission from scripts/check-deploy.js",
+      problem: "This record exists only to prove the application endpoint accepts a real payload end to end.",
+      solution: "The script posts the same JSON the browser posts, then reads the reference back.",
+      amount: "Under $50,000",
+      stage: "Pilot with real users",
+      reach: "1",
+      evidence: "Deploy check",
+      use_of_funds: "Nothing is funded — delete this row (or this record) after the check.",
+      consent_accuracy: true,
+      consent_privacy: true,
+      source: "check-deploy"
+    };
+
+    try {
+      let body;
+      if (apiBase) {
+        const res = await apiPost(sample);
+        body = await readAppsScript(res);
+      } else {
+        const res = await fetch(base + "/api/applications", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(sample)
+        });
+        const text = (await res.text()).trim();
+        try { body = JSON.parse(text); } catch (e) { body = { error: `HTTP ${res.status}, not JSON` }; }
+      }
+
+      if (body && body.ok && body.reference) {
+        record("Form submission accepted", true, `saved as ${body.reference} — delete this test record`);
+      } else {
+        record("Form submission accepted", false, (body && body.error) || "no reference in the answer");
+      }
+    } catch (err) {
+      record("Form submission accepted", false, err.message);
+    }
+  }
+
+  // 6. Admin + writable storage
   if (apiBase) {
     if (!token) {
       console.log("\n  (pass --token to check the admin list too)");

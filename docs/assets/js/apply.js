@@ -5,26 +5,26 @@
   var root = document.querySelector("[data-apply-root]");
   if (!root) return;
 
-  /* Works with either backend: same-origin /api on a real server, or a Google
-     Apps Script URL when API_BASE is set in config.js. */
-  function apiFetch(path, options) {
-    var cfg = window.AVENORE_CONFIG || {};
-    var base = (cfg.API_BASE || "").replace(/\/+$/, "");
-    if (!base) return fetch(path, options);
+  /* One shared HTTP layer (assets/js/api.js) knows both backends and maps
+     /api/applications to the route the Apps Script backend expects. */
+  function apiPost(path, payload) {
+    return window.AvenoreApi.post(path, payload);
+  }
 
-    /* Apps Script: POST the path inside the body, send text/plain so the
-       browser skips the CORS preflight, and allow a "simple" redirect — the
-       /exec URL redirects to script.googleusercontent.com after running. */
-    var payload = {};
-    try { payload = JSON.parse((options && options.body) || "{}"); } catch (e) {}
-    payload.path = path.replace(/^\/api\//, "");
-    return fetch(base, {
-      method: "POST",
-      mode: "cors",
-      redirect: "follow",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    });
+  /* Last-resort escape hatch: the applicant keeps their answers even if every
+     network call fails. */
+  function draftAsText(payload) {
+    var labels = {
+      name: "Name", email: "Email", phone: "Phone", country: "Country",
+      role: "Role", organisation: "Organisation", website: "Website",
+      project: "Project", summary: "One-liner", problem: "Problem",
+      solution: "Solution", amount: "Request", stage: "Stage",
+      reach: "People served", evidence: "Evidence", use_of_funds: "Use of funds"
+    };
+    return Object.keys(labels).map(function (key) {
+      var value = payload[key];
+      return value ? labels[key] + ": " + value : "";
+    }).filter(Boolean).join("\n\n");
   }
 
   var form = root.querySelector("[data-apply-form]");
@@ -304,16 +304,8 @@
     var original = submitBtn.innerHTML;
     submitBtn.textContent = "Submitting…";
 
-    apiFetch("/api/applications", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    })
-      .then(function (res) {
-        return res.json().then(function (body) { return { ok: res.ok, status: res.status, body: body }; });
-      })
+    apiPost("/api/applications", payload)
       .then(function (result) {
-        if (!result.ok) throw new Error((result.body && result.body.error) || "Submission failed");
         try { localStorage.removeItem(draftKey); } catch (err) { /* ignore */ }
         form.hidden = true;
         errorBanner.hidden = true;
@@ -321,7 +313,7 @@
         if (progressBar) progressBar.hidden = true;
         successPanel.hidden = false;
         var ref = root.querySelector("[data-reference]");
-        if (ref) ref.textContent = result.body.reference || "AVN-000000";
+        if (ref) ref.textContent = (result && result.reference) || "AVN-000000";
         root.scrollIntoView({ behavior: "smooth", block: "start" });
         successPanel.setAttribute("tabindex", "-1");
         successPanel.focus({ preventScroll: true });
@@ -330,7 +322,29 @@
         submitBtn.disabled = false;
         submitBtn.innerHTML = original;
         errorBanner.hidden = false;
-        errorBanner.textContent = "We could not submit the form (" + err.message + "). Your draft is safe — please try again, or email programs@avenore.fund.";
+        errorBanner.textContent = "";
+
+        var line = document.createElement("p");
+        line.style.margin = "0 0 .6rem";
+        line.textContent = "We could not submit the form. " + err.message;
+        errorBanner.appendChild(line);
+
+        var saved = document.createElement("p");
+        saved.style.margin = "0 0 .6rem";
+        saved.textContent = "Your answers are still here and saved as a draft in this browser, so nothing is lost. Try again in a moment, or send the same details by email:";
+        errorBanner.appendChild(saved);
+
+        var link = document.createElement("a");
+        link.href = window.AvenoreApi.mailto(
+          "programs@avenore.fund",
+          "Funding application — " + (payload.project || payload.name || "Avenore"),
+          draftAsText(payload)
+        );
+        link.textContent = "Email this application to programs@avenore.fund";
+        link.style.textDecoration = "underline";
+        errorBanner.appendChild(link);
+
+        errorBanner.scrollIntoView({ behavior: "smooth", block: "center" });
       });
   });
 
