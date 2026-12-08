@@ -329,6 +329,8 @@
         line.textContent = "We could not submit the form. " + err.message;
         errorBanner.appendChild(line);
 
+
+
         var saved = document.createElement("p");
         saved.style.margin = "0 0 .6rem";
         saved.textContent = "Your answers are still here and saved as a draft in this browser, so nothing is lost. Try again in a moment, or send the same details by email:";
@@ -337,12 +339,26 @@
         var link = document.createElement("a");
         link.href = window.AvenoreApi.mailto(
           "programs@avenore.fund",
-          "Funding application — " + (payload.project || payload.name || "Avenore"),
+          "Funding application \u2014 " + (payload.project || payload.name || "Avenore"),
           draftAsText(payload)
         );
         link.textContent = "Email this application to programs@avenore.fund";
         link.style.textDecoration = "underline";
         errorBanner.appendChild(link);
+
+        /* "Unknown path" almost always means the deployed Code.gs is older than
+           this page. Ask the deployment and put the answer right under the
+           error, where it cannot be missed. */
+        if (/unknown path/i.test(err && err.message ? err.message : "")) {
+          window.AvenoreApi.diagnose().then(function (hint) {
+            if (!hint || !errorBanner.contains(saved)) return;
+            var why = document.createElement("p");
+            why.style.margin = ".6rem 0 0";
+            why.style.fontWeight = "600";
+            why.textContent = hint;
+            errorBanner.insertBefore(why, saved);
+          });
+        }
 
         errorBanner.scrollIntoView({ behavior: "smooth", block: "center" });
       });

@@ -176,6 +176,33 @@ work; older copies only know `apply`.
 
 Both sheets live in the same spreadsheet, created on the first submission.
 
+## Which version is deployed?
+
+Ask the deployment directly — open this in a browser:
+
+```
+<your /exec URL>?path=health
+```
+
+A current deployment answers:
+
+```json
+{"ok":true,"service":"avenore.fund (apps script)","version":"2",
+ "routes":["apply","enquiry","track","admin","status"],"time":"..."}
+```
+
+- **`"version":"2"`** — current, all forms work.
+- **No `version` field, or `"version":"1"`** — an older `Code.gs` is live. Paste
+  the current file, then **Deploy → Manage deployments → pencil → Version: New
+  version → Deploy**. The `/exec` URL does not change.
+
+The site checks this for you: if a submission is refused with `Unknown path`, it
+calls `?path=health` and prints exactly this diagnosis on the form, so nobody has
+to open the Apps Script editor to find out.
+
+`node scripts/check-deploy.js <site> --api <exec-url>` prints the same version
+check as a line in its report.
+
 ## When a submission fails
 
 Apps Script always answers **HTTP 200**, even when it is rejecting the request,

@@ -438,6 +438,7 @@ problems are fixed. Work down this list — each step names the exact symptom.
 | "Please complete the required fields" / "Unknown path" from the backend | A route mismatch: the site sent `/api/applications`, the script expects `path=apply` | Already fixed in `api.js` (`PATH_MAP`). Update `Code.gs` from this repo and redeploy a new version |
 | "Could not reach the form backend" | Offline, blocked request, or the host is down | Reconnect and retry; the draft stays in the browser. The banner also offers a pre-filled email |
 | Works on the server, fails on GitHub Pages / Netlify | That copy has `API_BASE` empty, so it posts to `/api/...` which does not exist there | Set `API_BASE` in `config.js` and rebuild (`node scripts/build-static.js`) |
+| "The Apps Script deployment is an old copy" (site says this by itself) | The deployed `Code.gs` predates the route table — `?path=health` reports no `version` or `version: 1` | Paste the current `Code.gs`, then **Deploy → Manage deployments → Version: New version** (URL unchanged) |
 | Applications submit but never appear | Different Google account deployed the script | Check `https://myaccount.google.com` in the same browser, or set `SHEET_ID` to the Sheet you actually read |
 
 **Fastest verification, in one command:**

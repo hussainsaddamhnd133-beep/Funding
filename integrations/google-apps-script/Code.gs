@@ -14,6 +14,12 @@
  *   ADMIN_TOKEN  set this to enable the admin listing
  */
 
+/* Bump this whenever a route is added or changed. The site calls
+   ?path=health on a failed submission and checks this number, so somebody
+   running an older deployment gets told to deploy a new version instead of
+   just seeing "Unknown path". */
+var API_VERSION = "2";
+
 var SHEET_NAME = "Applications";
 var ENQUIRY_SHEET_NAME = "Enquiries";
 
@@ -161,7 +167,13 @@ function doGet(e) {
 
   try {
     if (path === "health") {
-      return json_({ ok: true, service: "avenore.fund (apps script)", time: today_() });
+      return json_({
+        ok: true,
+        service: "avenore.fund (apps script)",
+        version: API_VERSION,
+        routes: ["apply", "enquiry", "track", "admin", "status"],
+        time: today_()
+      });
     }
 
     if (path === "track") {
@@ -188,10 +200,16 @@ function doPost(e) {
 
   var path = clean_(p.path, 40);
   try {
-    if (path === "apply") return apply_(p);
-    if (path === "enquiry") return enquiry_(p);
-    if (path === "status") return status_(p);
-    return json_({ error: "Unknown path" });
+    /* Accept the old page routes as well, so a cached page from before the
+       route table existed still submits successfully. */
+    if (path === "apply" || path === "applications" || path === "application") return apply_(p);
+    if (path === "enquiry" || path === "enquiries") return enquiry_(p);
+    if (path === "status" || path === "admin/status") return status_(p);
+    return json_({
+      error: "Unknown path: " + path,
+      version: API_VERSION,
+      routes: ["apply", "enquiry", "track", "admin", "status"]
+    });
   } catch (err) {
     return json_({ error: String(err && err.message ? err.message : err) });
   }
