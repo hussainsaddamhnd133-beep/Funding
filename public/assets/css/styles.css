@@ -802,6 +802,23 @@ li { list-style: none; }
 .track-badge--approved { background: #e2efdf; color: #2e5a2a; border-color: transparent; }
 .track-badge--rejected { background: #f7e4de; color: var(--danger); border-color: transparent; }
 
+/* Small read-out on /track: is the new reference system live? */
+.dash-note {
+  margin: 0 0 1.1rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: var(--radius);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  border: 1px solid var(--line-strong);
+  background: var(--paper-card);
+  color: var(--ink-soft);
+}
+.dash-note[hidden] { display: none; }
+.dash-note a { text-decoration: underline; text-underline-offset: 3px; }
+.dash-note--ok { background: #eef6ec; border-color: #cfe3c9; color: #2e5a2a; }
+.dash-note--warn { background: var(--highlight-soft); border-color: transparent; color: #6d5215; }
+.dash-note--old { background: #fbeeea; border-color: #f0d5cb; color: #7d3416; }
+
 .track-note { margin: 0; padding: 1rem clamp(1.1rem, 3vw, 1.9rem); font-size: 0.86rem; line-height: 1.6; background: var(--paper-soft); border-bottom: 1px solid var(--line); color: var(--ink-soft); }
 .track-note[hidden] { display: none; }
 .track-note--approved { background: #eef6ec; color: #2e5a2a; }
