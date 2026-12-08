@@ -24,7 +24,7 @@ The site stays static (Vercel, Netlify, GitHub Pages, or even a plain folder). A
 
 **What you lose:** the `/admin` panel's cookie login (it falls back to a token field), the CSV/backup buttons (the Sheet *is* the export — File → Download → CSV), and the server-side rate limiting. Google's own quotas apply instead.
 
-**What you keep:** sequential references (`AVN-2026-0001`, `0002`, … one per application), everything the applicant typed, and a `/track` page that reads live status from the Sheet.
+**What you keep:** a unique random reference per application (`REF-7K2M-9QX4`, so nobody can infer how many applications exist), everything the applicant typed, and a `/track` page that reads live status from the Sheet.
 
 ---
 
@@ -142,7 +142,7 @@ applications; the file's owner is shown in **File → Share**.
 
 On the deployed site:
 
-1. Submit a test application → you get a reference like `AVN-2026-0001`.
+1. Submit a test application → you get a reference like `REF-7K2M-9QX4`.
 2. Open the spreadsheet in Drive → the row is there, with the phone number.
 3. Open `/track`, enter the reference and the email you used → the stage ladder shows.
 4. Open `/admin`, paste the same `ADMIN_TOKEN` → the application is listed.
@@ -167,8 +167,8 @@ work; older copies only know `apply`.
 
 | Page | Route | What it does |
 |---|---|---|
-| `/apply` | `path=apply` | Writes one row to the **Applications** sheet, returns `AVN-YYYY-NNNN` |
-| `/funders` | `path=enquiry` | Writes one row to the **Enquiries** sheet, returns `ENQ-YYYY-NNNN` |
+| `/apply` | `path=apply` | Writes one row to the **Applications** sheet, returns a random `REF-XXXX-XXXX` |
+| `/funders` | `path=enquiry` | Writes one row to the **Enquiries** sheet, returns a random `REF-XXXX-XXXX` |
 | `/track` | `path=track` | Read-only status lookup by reference + email or phone |
 | `/admin` | `path=admin` | Lists applications (needs `ADMIN_TOKEN`) |
 | `/admin` status buttons | `path=status` | Moves one application to a new stage (needs `ADMIN_TOKEN`) |
@@ -222,9 +222,25 @@ instead of a dead button. In order of likelihood:
 
 ## How references are generated
 
-`nextReference_()` reads the sheet, finds the highest `AVN-<year>-NNNN` already used, and adds one. `LockService` serialises concurrent submissions, so two applicants at the same moment cannot receive the same number.
+Every new reference is `REF-XXXX-XXXX`, generated at random from an alphabet
+that leaves out `0 O 1 I L` (so it survives being read over the phone):
+`23456789ABCDEFGHJKMNPQRSTUVWXYZ`, 31 characters, 8 positions — about
+8.5 × 10¹¹ combinations.
 
-Deleting a test row does **not** cause a duplicate later — the sequence follows the highest existing number.
+**Why not sequential:** a numbered reference (`AVN-2026-0002`) tells every
+applicant how many applications the fund has received, in what order, and in
+which year. A random code reveals none of that.
+
+**Uniqueness is checked, not hoped for.** `newReference_()` collects every
+reference already in the sheet and only returns a code that is not among them
+(50 attempts, then a longer 12-character code). `LockService` serialises
+concurrent submissions, so two applicants at the same moment cannot collide.
+For 200 applications the chance of even a single retry is about
+0.0000023% — and if it ever happened, it would simply be regenerated.
+
+The sheet keeps an internal **`order`** column (arrival order) for the team;
+it is never returned to applicants. Old `AVN-2026-0001`-style references stay
+valid at `/track` — lookups match the stored string, not a format.
 
 ## Updating the script
 

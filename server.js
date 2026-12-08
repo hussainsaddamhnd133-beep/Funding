@@ -191,20 +191,40 @@ async function ensureStore(file) {
   return target;
 }
 
-/* Reference numbers are derived from the highest number already used this
-   year, not the array length — deleting a test record must not cause a
-   duplicate reference later. */
-function nextReference(list) {
-  const year = new Date().getFullYear();
-  const prefix = `AVN-${year}-`;
-  let highest = 0;
-  for (const row of list) {
-    const ref = String(row.reference || "");
-    if (!ref.startsWith(prefix)) continue;
-    const n = Number(ref.slice(prefix.length));
-    if (Number.isFinite(n) && n > highest) highest = n;
+/* Public reference: REF-XXXX-XXXX, random.
+   Deliberately not sequential — a numbered reference would tell every
+   applicant how many others applied, in what order, and in which year.
+   The alphabet drops 0/O/1/I/L so a reference can be read out loud or
+   typed from a phone call without ambiguity. 31^8 (~8.5e11) combinations,
+   and a collision is checked against every reference already issued. */
+const REF_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+const REF_LENGTH = 8;
+
+function randomBlock(length) {
+  let out = "";
+  const bytes = crypto.randomBytes(length);
+  for (let i = 0; i < length; i += 1) {
+    // 248 = largest multiple of 31 below 256, so modulo stays unbiased.
+    let b = bytes[i];
+    while (b >= 248) b = crypto.randomBytes(1)[0];
+    out += REF_ALPHABET[b % REF_ALPHABET.length];
   }
-  return `${prefix}${String(highest + 1).padStart(4, "0")}`;
+  return out;
+}
+
+function newReference(taken) {
+  const used = taken instanceof Set ? taken : new Set((taken || []).map((r) => String(r && r.reference ? r.reference : r).toUpperCase()));
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const code = `REF-${randomBlock(4)}-${randomBlock(4)}`;
+    if (!used.has(code)) return code;
+  }
+  // Astronomically unlikely; a longer code keeps the guarantee absolute.
+  return `REF-${randomBlock(6)}-${randomBlock(6)}`;
+}
+
+/* Old AVN-YYYY-NNNN records still resolve; only new ones use the random form. */
+function nextReference(list) {
+  return newReference(list);
 }
 
 function appendRecord(file, record) {
@@ -219,6 +239,7 @@ function appendRecord(file, record) {
       list = [];
     }
     record.reference = record.reference || nextReference(list);
+    record.order = record.order || list.length + 1; // internal only, never returned to applicants
     record.id = crypto.randomUUID();
     list.push(record);
     const tmp = `${target}.${process.pid}.tmp`;
