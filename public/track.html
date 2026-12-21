@@ -82,14 +82,12 @@
           <div class="field">
             <label for="t-ref">Reference number <span class="req">*</span></label>
             <input id="t-ref" name="ref" type="text" autocomplete="off" required
-                   placeholder="REF-7K2M-9QX4" spellcheck="false">
-            <span class="field__hint">Format: REF-XXXX-XXXX, as shown on your confirmation. Older AVN-YYYY-NNNN references still work.</span>
+                   spellcheck="false">
             <span class="field__error" data-error-for="ref"></span>
           </div>
           <div class="field">
             <label for="t-contact">Email or phone used to apply <span class="req">*</span></label>
-            <input id="t-contact" name="contact" type="text" autocomplete="email" required
-                   placeholder="you@example.com or +254 700 000 000">
+            <input id="t-contact" name="contact" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required>
             <span class="field__error" data-error-for="contact"></span>
           </div>
         </div>
@@ -135,7 +133,6 @@
       <nav aria-label="Legal">
         <a href="/about#contact">Contact</a>
         <a href="/about#governance">Governance</a>
-        <a href="/credits">Photo credits</a>
       </nav>
     </div>
   </div>
