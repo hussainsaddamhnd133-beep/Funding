@@ -13,6 +13,10 @@
   var tokenHint = document.querySelector("[data-token-hint]");
   var loginError = document.querySelector("[data-login-error]");
   var logoutBtn = document.querySelector("[data-logout]");
+  var dataTools = document.querySelector("[data-admin-data-tools]");
+
+  // Static Apps Script deployments do not expose the Node CSV/backup routes.
+  if (TOKEN_MODE && dataTools) dataTools.hidden = true;
 
   var rowsEl = document.querySelector("[data-admin-rows]");
   var statsEl = document.querySelector("[data-admin-stats]");
@@ -178,8 +182,8 @@
         })
         .then(function (payload) {
           if (!payload || payload.error) throw new Error((payload && payload.error) || "Could not sign in.");
-          showPanel();
           applyPayload(payload);
+          showPanel();
         });
     }
 
@@ -275,7 +279,13 @@
   /* ---------- List ---------- */
 
   function applyPayload(payload) {
-    stages = payload.stages || [];
+    if (!payload || !Array.isArray(payload.data) || !Array.isArray(payload.stages) || typeof payload.total !== "number") {
+      throw new Error(TOKEN_MODE
+        ? "The Apps Script backend did not return the application list. Check API_BASE and deploy the current Code.gs with the admin route."
+        : "The admin API did not return the expected application list.");
+    }
+
+    stages = payload.stages;
     totalEl.textContent = payload.total || 0;
     shownEl.textContent = payload.shown || 0;
     if (lastUpdatedEl) {
@@ -351,9 +361,15 @@
     if (!list.length) {
       rowsEl.innerHTML = "";
       emptyEl.hidden = false;
+      var hasFilter = Boolean((searchEl.value || "").trim() || statusEl.value);
+      var total = Number(totalEl.textContent) || 0;
+      emptyEl.textContent = hasFilter && total > 0
+        ? "No applications match this filter."
+        : "No applications found. If you expected submissions, confirm this Admin uses the same Apps Script deployment and Sheet as the Apply form.";
       return;
     }
     emptyEl.hidden = true;
+    emptyEl.textContent = "No applications match this filter.";
     rowsEl.innerHTML = list.map(function (a) {
       var isNew = newRefs.indexOf(a.reference) !== -1 ? " is-new" : "";
       return '<tr class="' + (isNew ? "is-new" : "") + '" data-ref="' + esc(a.reference) + '">' +
@@ -525,7 +541,7 @@
         "</div>" +
         '<div class="field" style="margin-top:1rem">' +
           '<label for="d-note">Note shown to the applicant (optional)</label>' +
-          '<textarea id="d-note" data-status-note rows="3" placeholder="e.g. Shortlisted — we will call this week. Or, for a rejection, one clear sentence on why.">' + esc(a.decision_note || "") + "</textarea>" +
+          '<textarea id="d-note" data-status-note rows="3">' + esc(a.decision_note || "") + "</textarea>" +
           '<span class="field__hint">This is exactly what the applicant reads at /track. Clear it to remove the note.</span>' +
         "</div>" +
         '<p class="detail-status" data-detail-status role="status"></p>' +

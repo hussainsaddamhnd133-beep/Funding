@@ -123,7 +123,9 @@ window.AVENORE_CONFIG = {
 
 If you are editing on GitHub in the browser: open the file → pencil icon (**Edit**) → paste → **Commit changes**.
 
-Then deploy the static site (`docs/`). Nothing else changes — the apply form, `/track` and `/admin` all work.
+Then deploy the static site (`docs/`). When `API_BASE` is set, the static build includes the token-protected admin page and its script. Open `/admin` on a clean-URL host (such as Vercel), or `/admin.html` on a plain static host, and enter the same `ADMIN_TOKEN` saved in Script properties.
+
+All submitted applications are listed newest first. If the admin page was already open when someone applied, press **Refresh** to load the new row. Open that row to move its status to the next stage; this updates only the application's status/history and does not remove the submission.
 
 ## 5. Verify
 

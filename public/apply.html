@@ -93,7 +93,7 @@
           <!-- STEP 1 -->
           <div class="form-step is-active" data-step="1">
             <h2 class="h3" style="margin-bottom:.4rem">First, which door are you knocking on?</h2>
-            <p class="body-sm mb-3">Pick the track closest to where the work is today. We will suggest a different one if it fits better.</p>
+            <p class="body-sm mb-3">Choose the track that best matches where the work is today.</p>
 
             <div class="field field--full" style="margin-bottom:1.2rem">
               <span class="mono" style="color:var(--muted);margin-bottom:.5rem">Funding track <span class="req">*</span></span>
@@ -131,13 +131,13 @@
               </div>
               <div class="field">
                 <label for="f-phone">Phone / WhatsApp <span class="req">*</span></label>
-                <input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="+254 700 000 000">
+                <input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required>
                 <span class="field__hint">Used for interview scheduling and to look up your application status.</span>
                 <span class="field__error" data-error-for="phone"></span>
               </div>
               <div class="field">
                 <label for="f-country">Country of operation <span class="req">*</span></label>
-                <input id="f-country" name="country" type="text" autocomplete="country-name" required placeholder="e.g. India">
+                <input id="f-country" name="country" type="text" autocomplete="country-name" required>
                 <span class="field__error" data-error-for="country"></span>
               </div>
               <div class="field">
@@ -146,12 +146,12 @@
               </div>
               <div class="field">
                 <label for="f-role">Your role <span class="req">*</span></label>
-                <input id="f-role" name="role" type="text" required placeholder="e.g. Co-founder, Programme lead">
+                <input id="f-role" name="role" type="text" required>
                 <span class="field__error" data-error-for="role"></span>
               </div>
               <div class="field field--full">
                 <label for="f-website">Website or a link we can look at <span class="body-sm" style="display:inline;color:var(--muted-2)">(optional)</span></label>
-                <input id="f-website" name="website" type="url" placeholder="https://">
+                <input id="f-website" name="website" type="url">
               </div>
             </div>
 
@@ -174,18 +174,18 @@
               </div>
               <div class="field field--full">
                 <label for="f-summary">Describe it in one sentence <span class="req">*</span></label>
-                <input id="f-summary" name="summary" type="text" maxlength="160" required placeholder="We do X for Y so that Z happens.">
+                <input id="f-summary" name="summary" type="text" maxlength="160" required>
                 <span class="field__helper field__hint" data-summary-count>0 / 160 characters</span>
                 <span class="field__error" data-error-for="summary"></span>
               </div>
               <div class="field field--full">
                 <label for="f-problem">What problem does it solve, and for whom? <span class="req">*</span></label>
-                <textarea id="f-problem" name="problem" rows="4" required placeholder="Who is affected, how many people, and what happens to them today?"></textarea>
+                <textarea id="f-problem" name="problem" rows="4" required></textarea>
                 <span class="field__error" data-error-for="problem"></span>
               </div>
               <div class="field field--full">
                 <label for="f-solution">How does your solution work? <span class="req">*</span></label>
-                <textarea id="f-solution" name="solution" rows="4" required placeholder="The mechanism, the delivery model, and what makes it cheaper or better than the alternative."></textarea>
+                <textarea id="f-solution" name="solution" rows="4" required></textarea>
                 <span class="field__error" data-error-for="solution"></span>
               </div>
               <div class="field" data-amount-field>
@@ -216,17 +216,17 @@
               </div>
               <div class="field">
                 <label for="f-reach">People served so far <span class="req">*</span></label>
-                <input id="f-reach" name="reach" type="number" min="0" step="1" required placeholder="e.g. 1200">
+                <input id="f-reach" name="reach" type="number" min="0" step="1" required>
                 <span class="field__error" data-error-for="reach"></span>
               </div>
               <div class="field">
                 <label for="f-evidence">What evidence exists today? <span class="req">*</span></label>
-                <input id="f-evidence" name="evidence" type="text" required placeholder="e.g. Internal pilot, 3 clinic records, no external study">
+                <input id="f-evidence" name="evidence" type="text" required>
                 <span class="field__error" data-error-for="evidence"></span>
               </div>
               <div class="field field--full">
                 <label for="f-use">What would this funding pay for? <span class="req">*</span></label>
-                <textarea id="f-use" name="use_of_funds" rows="4" required placeholder="The main cost lines and the result you expect to have at the end."></textarea>
+                <textarea id="f-use" name="use_of_funds" rows="4" required></textarea>
                 <span class="field__error" data-error-for="use_of_funds"></span>
               </div>
             </div>
@@ -332,7 +332,7 @@
         <p>Funding for practical ideas, the evidence that proves them, and the people who carry them to scale.</p>
         <form class="newsletter" data-newsletter>
           <label class="sr-only" for="nl-apply">Email address</label>
-          <input id="nl-apply" type="email" name="email" placeholder="Email address" autocomplete="email" required>
+          <input id="nl-apply" type="email" name="email" autocomplete="email" required>
           <button type="submit">Subscribe</button>
         </form>
         <p class="newsletter__note" data-newsletter-note>One note a month: results, decisions, and what we got wrong.</p>
@@ -371,7 +371,6 @@
         <a href="/about#contact">Terms</a>
         <a href="/about#contact">Safeguarding</a>
       
-        <a href="/credits">Photo credits</a>
       </nav>
     </div>
   </div>
